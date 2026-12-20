@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shivam Kumar, designer, editor and developer</title>
+<meta name="description" content="Portfolio of Shivam Kumar: graphic design, video editing, web development and UI/UX.">
+<meta property="og:title" content="Shivam Kumar, designer, editor and developer"><meta property="og:description" content="Graphic design, video editing, web development and UI/UX."><meta property="og:type" content="website">
+<meta name="theme-color" content="#f2f2ee">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect y='6' width='32' height='22' rx='4' fill='%23f2492f'/><circle cx='16' cy='17' r='8' fill='%23111'/><circle cx='18' cy='15' r='3' fill='white'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,72,400&family=Reenie+Beanie&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="#home" aria-label="Shivam Kumar, home"><svg viewBox="0 0 74 18" aria-hidden="true"><rect width="18" height="18" fill="#f2492f"/><circle cx="28" cy="9" r="9" fill="currentColor"/><path d="M38 18a9 9 0 0 1 18 0Z" transform="translate(0 -4.5)" fill="#ffc233"/><path d="M57 0l17 9-17 9z" fill="#1b7a5c"/></svg></a>
+  <p class="who">Shivam Kumar <span>— <i id="page"></i></span></p>
+  <p class="where"><b id="city"></b> <span>— <time id="clock"></time></span></p>
+  <button id="menu" class="menu" aria-expanded="false" aria-controls="nav">Menu</button>
+</header>
+<nav id="nav" aria-label="Main">
+  <ul><li><a href="#home">Home</a></li><li><a href="#work">Work</a></li><li><a href="#reel">Reel</a></li><li><a href="#skills">What I do</a></li><li><a href="#album">Album</a></li><li><a href="#about">About</a></li><li><a href="#contact">Contact</a></li></ul>
+  <a class="nav-mail" id="nav-mail"></a>
+</nav>
+<canvas id="trail" aria-hidden="true"></canvas><canvas id="wipe" aria-hidden="true"></canvas>
+
+<main>
+  <section class="view hero" id="home" aria-label="Introduction">
+    <div class="intro">
+      <p>I design it, cut it and build it: graphics, films, websites and interfaces made to be kept.</p>
+      <p class="hand" id="hint">tug a photo, or press the camera</p>
+    </div>
+    <svg class="rope" aria-hidden="true"><path id="rope"/></svg>
+    <div id="hang"></div>
+    <h1 tabindex="-1">Shivam <em>Kumar</em></h1>
+    <div class="flash" id="flash"></div>
+  </section>
+
+  <section class="view work" id="work">
+    <div class="head"><h2 tabindex="-1">Selected <em>work</em></h2><p id="sample">Sample projects for now.</p></div>
+    <div class="index">
+      <div class="stage"><div class="print" id="stage"></div><p id="meta" aria-live="polite"></p></div>
+      <ol id="projects"></ol>
+    </div>
+  </section>
+
+  <section class="view reel-band" id="reel">
+    <div class="head"><h2 tabindex="-1">Stay <em>tuned</em></h2><p>Things I’ve edited, on a screen with a bit of history.</p></div>
+    <div class="tv">
+      <div class="screen"><div id="tube"></div><div class="snow" id="snow"></div></div>
+      <div class="panel"><button id="channel" aria-label="Change channel"><i></i></button><span>Channel</span><b id="ch" aria-live="polite">1</b><div class="grille" aria-hidden="true"></div></div>
+    </div>
+    <p class="hand"><span id="now" aria-live="polite"></span> Turn the knob for more</p>
+  </section>
+
+  <section class="view skills" id="skills">
+    <h2 class="sr" tabindex="-1">What I do</h2>
+    <div class="toys">
+      <article class="t-pink"><h3><button class="tab">Graphic design</button></h3><div class="body"><p>Posters, invites, maps, merch and ID cards. Shape and colour doing the talking.</p>
+        <button class="poster" id="poster"></button><p class="hand">press for another poster</p></div></article>
+      <article class="t-sky"><h3><button class="tab">Video editing</button></h3><div class="body"><p>Cuts with rhythm, colour with mood, and sound that holds it together.</p>
+        <div class="editor"><div id="frame"></div><div class="tracks" aria-hidden="true"><i></i><i></i><i></i><b></b><b></b><u></u><u></u><u></u><u></u><s id="head"></s></div><input id="scrub" type="range" min="0" max="100" value="38" aria-label="Scrub through the clip"></div><p class="hand">scrub the timeline</p></div></article>
+      <article class="t-sun"><h3><button class="tab">Web development</button></h3><div class="body"><p>Fast, hand-built sites that behave at every size and move with purpose.</p>
+        <div class="resizer"><div class="mini" id="mini"><div class="bar"></div><div class="page"><strong>Hello, you.</strong><span></span><div class="cells"><i></i><i></i><i></i></div></div></div><input id="width" type="range" min="34" max="100" value="100" aria-label="Resize the page"></div><p class="hand">squeeze the page</p></div></article>
+      <article class="t-green"><h3><button class="tab">UI/UX design</button></h3><div class="body"><p>Interfaces that explain themselves, from the first sketch to the last state.</p>
+        <div class="player" id="player"><svg viewBox="0 0 320 190" aria-hidden="true"><rect width="320" height="190" rx="14" fill="#111"/><rect x="18" y="16" width="284" height="116" rx="6" fill="#fffdf7"/><rect x="18" y="84" width="284" height="16" fill="#f2492f"/><rect x="18" y="100" width="284" height="16" fill="#ffc233"/><text x="32" y="42" font-size="17" font-weight="600">Side A, for the road</text><rect x="78" y="56" width="164" height="56" rx="28" fill="#111"/><g class="reel"><circle cx="108" cy="84" r="20" fill="#fffdf7"/><path d="M108 66v36M92.400 75l31.200 18M92.400 93l31.200-18" stroke="#111" stroke-width="5"/></g><g class="reel"><circle cx="212" cy="84" r="20" fill="#fffdf7"/><path d="M212 66v36M196.400 75l31.200 18M196.400 93l31.200-18" stroke="#111" stroke-width="5"/></g><path d="M70 190l14-40H236l14 40Z" fill="#2b2b2b"/><circle cx="110" cy="172" r="6" fill="#fffdf7"/><circle cx="210" cy="172" r="6" fill="#fffdf7"/></svg>
+          <div class="keys"><button id="play" aria-pressed="false">Play</button><label>Speed<input id="speed" type="range" min="1" max="10" value="4"></label></div></div><p class="hand">press play</p></div></article>
+    </div>
+  </section>
+
+  <section class="view album" id="album">
+    <div class="head"><h2 tabindex="-1">People I <em>keep</em></h2><p>I hold on to photographs. Lift one off the page; there’s something written underneath.</p></div>
+    <ul id="prints"></ul>
+    <div class="album-nav"><button class="back" id="restore" hidden>Put them all back</button><button class="back" id="turn" hidden>Turn the page</button></div>
+  </section>
+
+  <section class="view about" id="about">
+    <div class="head"><h2 tabindex="-1">Liner <em>notes</em></h2><p>I’m Shivam, a designer, editor and developer in <span id="about-city"></span>.</p></div>
+    <div class="sides" id="sides"></div>
+    <p class="tools" id="tools"></p>
+  </section>
+
+  <section class="view contact" id="contact">
+    <p>Have something worth keeping in mind?</p>
+    <h2 tabindex="-1">Let’s make <em>it</em></h2>
+    <a class="mail" id="mail"></a>
+    <footer><span>© <span id="year"></span> Shivam Kumar</span><div id="socials"></div><a href="#home">Back home</a></footer>
+  </section>
+</main>
+
+<dialog id="dialog" aria-labelledby="d-title"><button class="close" id="close">Close</button><div id="d-art"></div><div class="d-text"><h2 id="d-title"></h2><p id="d-meta"></p><p id="d-about"></p><ul id="d-did"></ul><a id="d-link" target="_blank" rel="noopener">Visit the project</a><div class="d-nav"><button id="prev">Previous</button><button id="next">Next project</button></div></div></dialog>
+<script src="content.js"></script><script src="scenes.js"></script><script src="trail.js"></script><script src="pages.js"></script><script src="main.js"></script>
+</body>
+</html>
