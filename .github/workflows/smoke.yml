@@ -1,0 +1,44 @@
+name: Live site check
+
+# GitHub Pages publishes every push to main. This waits until the live files are
+# the ones in this commit.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke
+  cancel-in-progress: true
+
+env:
+  SITE: https://shiiiviiiiiiii.github.io/portfoliomain
+
+jobs:
+  smoke:
+    name: Check the live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait until the live files match this commit
+        run: |
+          for i in $(seq 60); do
+            old=""
+            for file in index.html style.css content.js scenes.js trail.js pages.js main.js; do
+              curl -fsS "$SITE/$file?check=$GITHUB_RUN_ID-$i" 2>/dev/null | cmp -s - "$file" || old="$old $file"
+            done
+            [ -z "$old" ] && { echo "All files are live"; exit 0; }
+            echo "try $i: still waiting for$old"; sleep 10
+          done
+          echo "::error::These never matched:$old"; exit 1
+      - name: Every picture and video is there
+        run: |
+          grep -oE '"(work|photos)/[^"]+"' content.js | tr -d '"' | sort -u | while read -r file; do
+            curl -fsSI "$SITE/$file" -o /dev/null || { echo "::error::$file is missing"; exit 1; }
+          done
