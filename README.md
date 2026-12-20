@@ -44,8 +44,6 @@ Projects, videos, designs, photos, links and the About page are all in [`content
 
 ## Credits
 
-The full-screen pages, cursor trail and page transition are inspired by [kenyzachelin.com](https://kenyzachelin.com/en).
-
 Fonts, from Google Fonts: Hanken Grotesk, Newsreader, Reenie Beanie and VT323.
 
 The photos, videos and designs are personal work and show real people, so please don't reuse them.
