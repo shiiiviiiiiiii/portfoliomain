@@ -2,6 +2,8 @@
 
 My personal portfolio: graphics, films, websites and interfaces, with a lot of photos of my friends. Built by hand in plain HTML, CSS and JavaScript, with no framework and no build step.
 
+**See it live: <https://shiiiviiiiiiii.github.io/portfoliomain/>**
+
 ![The home page, with photos hanging from a string above a large name](work/portfolio-home.jpg)
 
 ## What's in it
