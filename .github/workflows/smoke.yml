@@ -39,6 +39,15 @@ jobs:
           echo "::error::These never matched:$old"; exit 1
       - name: Every picture and video is there
         run: |
-          grep -oE '"(work|photos)/[^"]+"' content.js | tr -d '"' | sort -u | while read -r file; do
-            curl -fsSI "$SITE/$file" -o /dev/null || { echo "::error::$file is missing"; exit 1; }
-          done
+          # Run content.js rather than searching its text, which would also match the examples in its comments.
+          node -e '
+            const content = require("node:vm").runInNewContext(require("node:fs").readFileSync("content.js", "utf8") + ";CONTENT");
+            const walk = v => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(walk) : [];
+            console.log([...new Set(walk(content).filter(v => /^(photos|work)\//.test(v)))].join("\n"));
+          ' > files.txt
+          test -s files.txt
+          missing=0
+          while read -r file; do
+            curl -fsSI --retry 3 "$SITE/$file" -o /dev/null || { echo "::error::$file is missing"; missing=1; }
+          done < files.txt
+          echo "Checked $(wc -l < files.txt) files"; exit $missing
