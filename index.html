@@ -2,33 +2,32 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shivam Kumar | Software developer</title>
-<meta name="description" content="Shivam Kumar is a software developer in Hyderabad working across React, Node.js, product and analytics.">
+<meta name="description" content="Shivam Kumar is a software developer, UX designer and creative editor in Hyderabad.">
 <meta property="og:title" content="Shivam Kumar | Software developer">
-<meta property="og:description" content="Development, product and analytics. Based in Hyderabad.">
+<meta property="og:description" content="UX designer and creative editor too. Based in Hyderabad.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://shiiiviiiiiiii.github.io/portfoliomain/work/scene-portfolio.jpg">
-<meta name="theme-color" content="#fffdf1">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='16' fill='%23fffdf1'/><circle cx='16' cy='16' r='14' fill='none' stroke='%23e56a44' stroke-width='2'/><circle cx='16' cy='16' r='4' fill='%23e56a44'/></svg>">
-<link rel="preload" href="fonts/shivam-display.ttf" as="font" type="font/ttf" crossorigin>
+<meta property="og:image" content="https://shiiiviiiiiiii.github.io/portfoliomain/work/this-site.jpg">
+<meta name="theme-color" content="#b5c6ab">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%235f160d'/><path d='M21 11c-1-3-10-3.500-10 1 0 5 10.500 2.500 10.500 8 0 5-10.500 4.500-11.500 0' fill='none' stroke='%23b5c6ab' stroke-width='4'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..500&family=Tiro+Devanagari+Hindi&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script src="motion.js"></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div id="grain" aria-hidden="true"><i></i><i></i></div>
-<div class="pointer" aria-hidden="true"><i></i></div>
-<svg id="inks" width="0" height="0" aria-hidden="true"></svg>
-<header class="header" hidden></header>
+<header class="bar"></header>
+<button type="button" class="burger" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
+<div class="drawer" inert></div>
 <main id="main" tabindex="-1"></main>
-<footer class="footer" hidden></footer>
+<footer class="foot"></footer>
+<div class="wipe" aria-hidden="true"></div>
 <noscript><p style="padding:40px">Shivam Kumar, software developer in Hyderabad. This site needs JavaScript. Write to me at <a href="mailto:shivam.connect@icloud.com">shivam.connect@icloud.com</a>.</p></noscript>
 <script src="content.js"></script>
-<script src="motion.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

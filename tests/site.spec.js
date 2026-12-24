@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const pages = ["home", "about", "skills", "work", "contact"];
+const pages = ["home", "about", "work", "work/roomie", "work/film", "work/graphic-design", "contact"];
 
 // Anything the browser complains about fails the test: script errors, missing files, blocked content.
 test.beforeEach(async ({ page }, info) => {
@@ -12,12 +12,9 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(({ page: _page }, info) => expect(info.problems).toEqual([]));
 
-// The page on screen is the one whose link is marked in the header. Home has no header.
-const isOpen = async (page, id) => {
-  if (id === "home") return expect(page.locator(".home h1")).toBeVisible();
-  await expect(page.locator(`.nav a[aria-current="page"]`)).toHaveAttribute("href", `#${id}`);
-  await expect(page.locator(".top h1")).toBeVisible();
-};
+// Each page has its own main heading.
+const headings = { home: "Shivam Kumar", about: "developer.", work: "works.", "work/roomie": "Roomie", "work/film": "Film", "work/graphic-design": "Graphic design", contact: "contact me." };
+const isOpen = (page, id) => expect(page.getByRole("heading", { level: 1, name: headings[id], exact: true })).toBeVisible();
 
 for (const id of pages) {
   test(`${id} opens without errors and fits the screen`, async ({ page }) => {
@@ -25,39 +22,90 @@ for (const id of pages) {
     await isOpen(page, id);
     await page.waitForLoadState("networkidle");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    expect(await page.evaluate(() => document.fonts.check('80px "Shivam Display"')), "heading font").toBe(true);
-    await expect(page.locator(".inked:not(.later)")).toHaveCount(0);
+    expect(await page.evaluate(() => document.fonts.check('700 80px "Space Grotesk"')), "heading font").toBe(true);
   });
 }
 
 test("the menu moves between pages", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".menu a[href='#about']").click();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.locator(".drawer a[href='#about']").click();
   await isOpen(page, "about");
-  await page.locator(".nav a[href='#work']").click();
+  await expect(page.locator(".drawer")).toBeHidden();
+  await page.locator(".foot a[href='#work']").click();
   await isOpen(page, "work");
   await page.goBack();
   await isOpen(page, "about");
 });
 
-test("addresses from the first version still work", async ({ page }) => {
-  for (const [old, id] of [["reel", "work"], ["album", "about"], ["service", "skills"]]) {
+test("Escape closes the menu", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".drawer")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
+});
+
+test("the opening plays, then projects open with the columns", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await expect(page.locator(".wipe.room")).toBeVisible();
+  await expect(page.locator(".wipe")).toBeHidden({ timeout: 10_000 });
+  await expect(page.locator(".stage video")).toHaveJSProperty("paused", false);
+  await page.locator(".grow .btn").click();                     // an ordinary link: no columns
+  await isOpen(page, "about");
+  await page.locator(".foot a[href='#work']").click();
+  await page.locator(".tell a[href='#work/roomie']").first().click();
+  await expect(page.locator(".wipe.trip")).toBeVisible();
+  await isOpen(page, "work/roomie");
+  await expect(page.locator(".wipe")).toBeHidden();
+  await page.reload();
+  await expect(page.locator(".wipe.sign")).toBeVisible();       // other pages open with the wordmark
+  await expect(page.locator(".wipe")).toBeHidden({ timeout: 10_000 });
+});
+
+test("works can be searched and filtered", async ({ page }) => {
+  await page.goto("/#work");
+  const tiles = page.locator(".tiles a");
+  await expect(tiles).toHaveCount(await page.evaluate(() => CONTENT.work.length));
+  await page.getByRole("button", { name: "Analytics", exact: true }).click();
+  await expect(tiles).toHaveCount(1);
+  await expect(tiles).toContainText("Product Growth Analytics");
+  await page.getByRole("button", { name: "All", exact: true }).click();
+  await page.getByRole("searchbox").fill("salesforce");
+  await expect(tiles).toHaveCount(1);
+  await page.getByRole("searchbox").fill("zzz");
+  await expect(page.getByText("No works match that search")).toBeVisible();
+});
+
+test("addresses from earlier versions still work", async ({ page }) => {
+  for (const [old, id] of [["reel", "work"], ["album", "about"], ["service", "about"], ["skills", "about"]]) {
     await page.goto(`/#${old}`);
     await isOpen(page, id);
   }
 });
 
-test("posters flip and films play", async ({ page }) => {
-  await page.goto("/#work");
-  const designs = page.locator(".item", { hasText: "Graphic design" }), name = designs.locator(".now");
-  const first = await name.textContent();
-  await designs.locator("[data-next]").click();
-  await expect(name).not.toHaveText(first);
-  const film = page.locator(".item", { has: page.getByRole("heading", { name: "Film", exact: true }) });
-  await film.locator("[data-play]").click();
-  await expect(film.locator("[data-play]")).toHaveText("Pause film");
-  await film.locator("[data-next]").click();
-  await expect(film.locator(".now")).toHaveText("Fin.");
+test("dark mode is remembered", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Dark mode" }).click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+  await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});
+
+test("the works slider moves and films play", async ({ page }, info) => {
+  await page.goto("/");
+  await page.locator(".thumbs button").nth(1).click();
+  await expect(page.locator(".slide.on h3")).toHaveText("Cloud41");
+  if (info.project.name === "desktop") {
+    await page.getByRole("button", { name: "Next project" }).click();
+    await expect(page.locator(".slide.on h3")).toHaveText("Product Growth Analytics");
+  }
+  await page.goto("/#work/film");
+  await page.locator("[data-play]").nth(1).click();
+  await expect(page.locator("[data-play]").nth(1)).toHaveText("Pause film");
+  await page.locator("[data-play]").nth(0).click();
+  await expect(page.locator("[data-play]").nth(1)).toHaveText("Play film");
 });
 
 test("every file and link in content.js is good", async ({ page }) => {
@@ -89,6 +137,7 @@ test("scrolling follows the wheel at once", async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/#work");
   await isOpen(page, "work");
+  await expect(page.locator(".wipe")).toBeHidden({ timeout: 10_000 });
   await page.waitForLoadState("networkidle");
   // Time from the first movement to the end, so a slow machine starting up doesn't count.
   await page.evaluate(() => {

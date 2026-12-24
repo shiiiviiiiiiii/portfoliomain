@@ -17,6 +17,5 @@ export default [
       "no-implied-eval": "error",
     },
   },
-  { files: ["fonts/*.mjs"], languageOptions: { globals: globals.node } },
   { files: ["*.config.js", "tests/**"], languageOptions: { globals: { ...globals.node, ...globals.browser, CONTENT: "readonly" } }, rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },
 ];

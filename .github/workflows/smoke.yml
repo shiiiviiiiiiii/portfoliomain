@@ -30,7 +30,7 @@ jobs:
         run: |
           for i in $(seq 60); do
             old=""
-            for file in index.html style.css content.js motion.js main.js fonts/shivam-display.ttf; do
+            for file in index.html style.css content.js motion.js main.js; do
               curl -fsS "$SITE/$file?check=$GITHUB_RUN_ID-$i" 2>/dev/null | cmp -s - "$file" || old="$old $file"
             done
             [ -z "$old" ] && { echo "All files are live"; exit 0; }
