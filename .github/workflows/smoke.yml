@@ -1,0 +1,53 @@
+name: Live site check
+
+# GitHub Pages publishes every push to main. This waits until the live files are
+# the ones in this commit.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoke
+  cancel-in-progress: true
+
+env:
+  SITE: https://shiiiviiiiiiii.github.io/portfoliomain
+
+jobs:
+  smoke:
+    name: Check the live site
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Wait until the live files match this commit
+        run: |
+          for i in $(seq 60); do
+            old=""
+            for file in index.html style.css content.js motion.js main.js fonts/shivam-display.ttf; do
+              curl -fsS "$SITE/$file?check=$GITHUB_RUN_ID-$i" 2>/dev/null | cmp -s - "$file" || old="$old $file"
+            done
+            [ -z "$old" ] && { echo "All files are live"; exit 0; }
+            echo "try $i: still waiting for$old"; sleep 10
+          done
+          echo "::error::These never matched:$old"; exit 1
+      - name: Every picture and video is there
+        run: |
+          # Run content.js rather than searching its text, which would also match the examples in its comments.
+          node -e '
+            const content = require("node:vm").runInNewContext(require("node:fs").readFileSync("content.js", "utf8") + ";CONTENT");
+            const walk = v => typeof v === "string" ? [v] : v && typeof v === "object" ? Object.values(v).flatMap(walk) : [];
+            console.log([...new Set(walk(content).filter(v => /^(photos|work)\//.test(v)))].join("\n"));
+          ' > files.txt
+          test -s files.txt
+          missing=0
+          while read -r file; do
+            curl -fsSI --retry 3 "$SITE/$file" -o /dev/null || { echo "::error::$file is missing"; missing=1; }
+          done < files.txt
+          echo "Checked $(wc -l < files.txt) files"; exit $missing
