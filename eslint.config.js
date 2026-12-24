@@ -2,7 +2,7 @@ import js from "@eslint/js";
 import globals from "globals";
 
 // The site's scripts share one global scope, loaded in the order index.html lists them.
-const shared = { CONTENT: "readonly", Motion: "readonly" };
+const shared = { CONTENT: "readonly", Scene: "readonly", Text: "readonly" };
 
 export default [
   js.configs.recommended,
@@ -17,5 +17,5 @@ export default [
       "no-implied-eval": "error",
     },
   },
-  { files: ["*.config.js", "tests/**"], languageOptions: { globals: { ...globals.node, ...globals.browser, CONTENT: "readonly" } }, rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },
+  { files: ["*.config.js", "tests/**"], languageOptions: { globals: { ...globals.node, ...globals.browser, CONTENT: "readonly", Scene: "readonly" } }, rules: { "no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }] } },
 ];

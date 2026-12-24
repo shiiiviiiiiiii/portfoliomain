@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const pages = ["home", "about", "work", "work/roomie", "work/film", "work/graphic-design", "contact"];
+const pages = ["home", "approach", "contact", "work/roomie", "work/film"];
 
 // Anything the browser complains about fails the test: script errors, missing files, blocked content.
 test.beforeEach(async ({ page }, info) => {
@@ -12,100 +12,164 @@ test.beforeEach(async ({ page }, info) => {
 });
 test.afterEach(({ page: _page }, info) => expect(info.problems).toEqual([]));
 
-// Each page has its own main heading.
-const headings = { home: "Shivam Kumar", about: "developer.", work: "works.", "work/roomie": "Roomie", "work/film": "Film", "work/graphic-design": "Graphic design", contact: "contact me." };
-const isOpen = (page, id) => expect(page.getByRole("heading", { level: 1, name: headings[id], exact: true })).toBeVisible();
+const ready = page => expect(page.locator("body")).not.toHaveClass(/wait/, { timeout: 15_000 });
+const front = (page, name) => expect(page.locator(".list li.on")).toContainText(name, { timeout: 15_000 });      // a busy machine draws the reel slowly
+// Uses reduced motion unless a test says otherwise, so nothing moves on its own.
+const open = async (page, id = "home") => { await page.goto(`/#${id}`); await ready(page); await expect(page.locator(".veil")).toBeHidden(); };
+// The canvas has to show something: a blank one compresses to almost nothing.
+const drawn = async page => expect((await page.locator("#gl").screenshot()).length).toBeGreaterThan(20_000);
 
 for (const id of pages) {
   test(`${id} opens without errors and fits the screen`, async ({ page }) => {
-    await page.goto(`/#${id}`);
-    await isOpen(page, id);
+    await open(page, id);
     await page.waitForLoadState("networkidle");
+    await drawn(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-    expect(await page.evaluate(() => document.fonts.check('700 80px "Space Grotesk"')), "heading font").toBe(true);
+    expect(await page.evaluate(() => document.fonts.check('12px "IBM Plex Mono"')), "text font").toBe(true);
   });
 }
 
-test("the menu moves between pages", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.locator(".drawer a[href='#about']").click();
-  await isOpen(page, "about");
-  await expect(page.locator(".drawer")).toBeHidden();
-  await page.locator(".foot a[href='#work']").click();
-  await isOpen(page, "work");
-  await page.goBack();
-  await isOpen(page, "about");
-});
-
-test("Escape closes the menu", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Open menu" }).click();
-  await page.keyboard.press("Escape");
-  await expect(page.locator(".drawer")).toBeHidden();
-  await expect(page.getByRole("button", { name: "Open menu" })).toBeFocused();
-});
-
-test("the opening plays, then projects open with the columns", async ({ page }) => {
+test("the opening counts to 100, then the reel appears", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript(() => {                               // note every number from the start: the page can load slower than it counts
+    window.counts = [];
+    new MutationObserver(() => { const n = parseInt(document.querySelector(".load .count")?.textContent, 10); if (n !== window.counts.at(-1)) window.counts.push(n); }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
   await page.goto("/");
-  await expect(page.locator(".wipe.room")).toBeVisible();
-  await expect(page.locator(".wipe")).toBeHidden({ timeout: 10_000 });
-  await expect(page.locator(".stage video")).toHaveJSProperty("paused", false);
-  await page.locator(".grow .btn").click();                     // an ordinary link: no columns
-  await isOpen(page, "about");
-  await page.locator(".foot a[href='#work']").click();
-  await page.locator(".tell a[href='#work/roomie']").first().click();
-  await expect(page.locator(".wipe.trip")).toBeVisible();
-  await isOpen(page, "work/roomie");
-  await expect(page.locator(".wipe")).toBeHidden();
-  await page.reload();
-  await expect(page.locator(".wipe.sign")).toBeVisible();       // other pages open with the wordmark
-  await expect(page.locator(".wipe")).toBeHidden({ timeout: 10_000 });
+  await ready(page);
+  const counts = await page.evaluate(() => window.counts.filter(n => !Number.isNaN(n)));
+  expect(counts.length, "steps in the count").toBeGreaterThan(1);
+  expect(counts).toEqual([...counts].sort((a, b) => a - b));
+  expect(counts.at(-1)).toBe(100);
+  await front(page, "Roomie");
+  await expect(page.locator(".list li").first().locator(".seen").first()).toHaveText("Roomie");      // the letters settle
+  await expect(page.locator(".list li")).toHaveCount(await page.evaluate(() => CONTENT.work.length));
 });
 
-test("works can be searched and filtered", async ({ page }) => {
-  await page.goto("/#work");
-  const tiles = page.locator(".tiles a");
-  await expect(tiles).toHaveCount(await page.evaluate(() => CONTENT.work.length));
-  await page.getByRole("button", { name: "Analytics", exact: true }).click();
-  await expect(tiles).toHaveCount(1);
-  await expect(tiles).toContainText("Product Growth Analytics");
-  await page.getByRole("button", { name: "All", exact: true }).click();
-  await page.getByRole("searchbox").fill("salesforce");
-  await expect(tiles).toHaveCount(1);
-  await page.getByRole("searchbox").fill("zzz");
-  await expect(page.getByText("No works match that search")).toBeVisible();
+test("the reel moves with the wheel and the keys", async ({ page }, info) => {
+  await open(page);
+  await page.keyboard.press("ArrowDown");
+  await front(page, "Cloud41");
+  await page.keyboard.press("ArrowUp");
+  await front(page, "Roomie");
+  if (info.project.name === "phone") return;                     // phones have no wheel
+  await page.mouse.move(40, 300); await page.mouse.wheel(0, 240); await page.mouse.wheel(0, 120);
+  await front(page, "Cloud41");
+});
+
+test("a project opens, shows its information and closes", async ({ page }) => {
+  await open(page);
+  await page.locator(".list a").nth(1).click();
+  await expect(page).toHaveURL(/#work\/cloud41$/);
+  await page.getByRole("button", { name: "Project info" }).click();
+  await expect(page.locator(".info h2")).toContainText("Cloud41");
+  await expect(page.locator(".info")).toContainText("15 page designs");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".info")).toBeHidden();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/#home$/);
+  await expect(page.locator(".gal .btn")).toBeHidden();
+  await front(page, "Cloud41");
+});
+
+test("dragging moves the gallery, and a click closes it", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "drags with a mouse");
+  await open(page, "work/roomie");
+  await page.mouse.move(640, 400); await page.mouse.down(); await page.mouse.move(400, 300, { steps: 5 }); await page.mouse.up();
+  await expect(page).toHaveURL(/#work\/roomie$/);
+  expect(await page.evaluate(() => Scene.S.toX)).toBeGreaterThan(200);
+  await page.mouse.click(640, 400);
+  await expect(page).toHaveURL(/#home$/);
+});
+
+test("the cursor pulls the picture with it, then lets go", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "phones have no cursor");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/"); await ready(page);
+  await page.evaluate(() => { window.most = 0; const f = Scene.S.onFrame; Scene.S.onFrame = dt => { window.most = Math.max(window.most, Scene.S.drag); f(dt); }; });
+  await page.mouse.move(300, 400); await page.mouse.move(900, 420, { steps: 12 });
+  await expect.poll(() => page.evaluate(() => window.most)).toBeGreaterThan(.05);
+  await expect.poll(() => page.evaluate(() => Scene.S.drag), { timeout: 15_000 }).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.evaluate(() => { window.most = 0; });
+  await page.mouse.move(300, 400, { steps: 12 });
+  expect(await page.evaluate(() => window.most)).toBe(0);
+});
+
+test("films play", async ({ page }) => {
+  await open(page, "work/film");
+  await page.getByRole("button", { name: "Project info" }).click();
+  await page.getByRole("button", { name: "Play Fin." }).click();
+  await expect(page.locator(".film video")).toHaveJSProperty("paused", false, { timeout: 15_000 });      // a big file, so give it time
+  await page.locator(".film button").click();
+  await expect(page.locator(".film")).toBeHidden();
+});
+
+test("clicking a still in a gallery plays its video", async ({ page }) => {
+  await open(page, "work/campus-uncovered");
+  await page.evaluate(() => { Scene.S.toY = Scene.galleryAt().stepY; });               // move to the picture below the logo
+  await expect.poll(() => page.evaluate(() => Scene.S.panY)).toBeGreaterThan(100);
+  const { width, height } = page.viewportSize();
+  await page.mouse.click(width / 2, height / 2);
+  await expect(page.locator(".film p")).toHaveText("G Block wali Aunty");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".film")).toBeHidden();
+  await expect(page).toHaveURL(/#work\/campus-uncovered$/);
+});
+
+test("the approach page moves through its lines", async ({ page }, info) => {
+  await open(page, "approach");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("how I work");
+  await expect.poll(() => page.evaluate(() => Scene.S.travel)).toBe(1);
+  await page.keyboard.press("ArrowDown");
+  await expect.poll(() => page.evaluate(() => Scene.S.travel)).toBe(2);
+  if (info.project.name === "phone") return;
+  await page.mouse.move(400, 400); await page.mouse.wheel(0, 200);
+  await expect.poll(() => page.evaluate(() => Scene.S.travel)).toBeGreaterThan(2);
+});
+
+test("the letter checks itself and offers choices", async ({ page }) => {
+  await open(page, "contact");
+  const topics = page.locator("[data-list=topics]");
+  await topics.click();
+  await expect(topics.locator(".real")).toHaveText("a product role");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText("Add your name first");
+  await page.getByLabel("your name").fill("Asha"); await page.getByLabel("company").fill("Acme"); await page.getByLabel("your email").fill("not an email");
+  await page.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("status")).toHaveText("That email address doesn’t look right");
+  await page.getByLabel("your email").fill("asha@example.com");
+  await expect(page.locator("form")).toHaveClass(/ready/);
+  await expect(page.getByRole("link", { name: "+91" })).toHaveAttribute("href", /^tel:\+91/);
+});
+
+test("the pages link to each other", async ({ page }, info) => {
+  await open(page);
+  const go = async name => { if (info.project.name === "phone") { await page.locator(".open").click(); await page.locator(".menu nav").getByRole("link", { name }).click(); } else await page.locator(".head").getByRole("link", { name }).click(); };
+  await go("Contacts"); await expect(page.locator("form")).toBeVisible();
+  await go("Approach"); await expect(page).toHaveTitle(/^Approach/);
+  await page.goBack(); await expect(page.locator("form")).toBeVisible();
+  await page.locator(".logo").click(); await expect(page.locator(".list")).toBeVisible();
 });
 
 test("addresses from earlier versions still work", async ({ page }) => {
-  for (const [old, id] of [["reel", "work"], ["album", "about"], ["service", "about"], ["skills", "about"]]) {
-    await page.goto(`/#${old}`);
-    await isOpen(page, id);
+  for (const [was, title] of [["about", /^Approach/], ["skills", /^Approach/], ["work", /^Shivam Kumar/], ["work/graphic-design", /^Graphic design/]]) {
+    await page.goto("about:blank"); await open(page, was);
+    await expect(page).toHaveTitle(title);
   }
 });
 
-test("dark mode is remembered", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Dark mode" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+test("the lights and the sound can be switched", async ({ page }, info) => {
+  await open(page);
+  if (info.project.name === "phone") await page.locator(".open").click();
+  await page.locator(info.project.name === "phone" ? ".menu .lights" : ".head .lights").click();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
   await page.reload();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-});
-
-test("the works slider moves and films play", async ({ page }, info) => {
-  await page.goto("/");
-  await page.locator(".thumbs button").nth(1).click();
-  await expect(page.locator(".slide.on h3")).toHaveText("Cloud41");
-  if (info.project.name === "desktop") {
-    await page.getByRole("button", { name: "Next project" }).click();
-    await expect(page.locator(".slide.on h3")).toHaveText("Product Growth Analytics");
-  }
-  await page.goto("/#work/film");
-  await page.locator("[data-play]").nth(1).click();
-  await expect(page.locator("[data-play]").nth(1)).toHaveText("Pause film");
-  await page.locator("[data-play]").nth(0).click();
-  await expect(page.locator("[data-play]").nth(1)).toHaveText("Play film");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  await ready(page);
+  const snd = page.locator(info.project.name === "phone" ? ".snd2" : ".h3 .snd");
+  await snd.click(); await expect(snd).toHaveAttribute("aria-pressed", "true");
+  await snd.click(); await expect(snd).toHaveAttribute("aria-pressed", "false");
 });
 
 test("every file and link in content.js is good", async ({ page }) => {
@@ -130,22 +194,4 @@ test("the security policy blocks injected scripts", async ({ page }, info) => {
   await expect.poll(() => info.problems.length).toBeGreaterThan(0);
   expect(info.problems.every(p => p.includes("Content Security Policy"))).toBe(true);
   info.problems.length = 0;                        // that complaint is the point of this test
-});
-
-test("scrolling follows the wheel at once", async ({ page }, info) => {
-  test.skip(info.project.name === "phone", "phones have no wheel");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/#work");
-  await isOpen(page, "work");
-  await expect(page.locator(".wipe")).toBeHidden({ timeout: 10_000 });
-  await page.waitForLoadState("networkidle");
-  // Time from the first movement to the end, so a slow machine starting up doesn't count.
-  await page.evaluate(() => {
-    let start; window.took = 0;
-    addEventListener("scroll", () => { start ??= performance.now(); if (scrollY >= 599) window.took ||= performance.now() - start + 1; });
-  });
-  await page.mouse.move(600, 400);
-  await page.mouse.wheel(0, 600);
-  await expect.poll(() => page.evaluate(() => window.took)).toBeGreaterThan(0);
-  expect(await page.evaluate(() => window.took)).toBeLessThan(400);
 });

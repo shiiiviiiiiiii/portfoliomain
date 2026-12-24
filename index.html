@@ -10,24 +10,27 @@
 <meta property="og:title" content="Shivam Kumar | Software developer">
 <meta property="og:description" content="UX designer and creative editor too. Based in Hyderabad.">
 <meta property="og:type" content="website">
-<meta property="og:image" content="https://shiiiviiiiiiii.github.io/portfoliomain/work/this-site.jpg">
-<meta name="theme-color" content="#b5c6ab">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%235f160d'/><path d='M21 11c-1-3-10-3.500-10 1 0 5 10.500 2.500 10.500 8 0 5-10.500 4.500-11.500 0' fill='none' stroke='%23b5c6ab' stroke-width='4'/></svg>">
+<meta property="og:image" content="https://shiiiviiiiiiii.github.io/portfoliomain/work/site-1.jpg">
+<meta name="theme-color" content="#0b0b0b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%230b0b0b'/><path d='M6 11V6h5M21 6h5v5M26 21v5h-5M11 26H6v-5' fill='none' stroke='%23ecece8' stroke-width='2'/><rect x='13' y='11' width='6' height='10' fill='%23ecece8'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Arimo:wght@400;500&family=IBM+Plex+Mono&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
-<script src="motion.js"></script>
 </head>
-<body>
+<body class="wait">
 <a class="skip" href="#main">Skip to content</a>
-<header class="bar"></header>
-<button type="button" class="burger" aria-label="Open menu" aria-expanded="false"><i></i><i></i></button>
-<div class="drawer" inert></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="head lab"></header>
 <main id="main" tabindex="-1"></main>
-<footer class="foot"></footer>
-<div class="wipe" aria-hidden="true"></div>
-<noscript><p style="padding:40px">Shivam Kumar, software developer in Hyderabad. This site needs JavaScript. Write to me at <a href="mailto:shivam.connect@icloud.com">shivam.connect@icloud.com</a>.</p></noscript>
+<div class="menu" id="menu" role="dialog" aria-modal="true" aria-label="Menu" inert></div>
+<dialog class="film" aria-label="Film"></dialog>
+<div class="load lab" aria-hidden="true"><span class="count">000 / 100</span><span class="which"></span></div>
+<div class="veil lab" aria-hidden="true"><span></span></div>
+<i class="cursor" aria-hidden="true"></i><span class="tag lab" aria-hidden="true"></span>
+<noscript><p style="padding:40px;color:#ecece8">Shivam Kumar, software developer in Hyderabad. This site needs JavaScript. Write to me at <a href="mailto:shivam.connect@icloud.com">shivam.connect@icloud.com</a>.</p></noscript>
 <script src="content.js"></script>
+<script src="gl.js"></script>
+<script src="text.js"></script>
 <script src="main.js"></script>
 </body>
 </html>

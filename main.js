@@ -1,278 +1,272 @@
-/* Builds the pages from content.js and switches between them. */
+/* Builds the pages, and joins the text on them to the graphics. */
 (() => {
-  const C = CONTENT, M = Motion, $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-  const main = $("#main"), bar = $(".bar"), drawer = $(".drawer"), foot = $(".foot");
-  const out = `target="_blank" rel="noopener noreferrer"`;
-  const PAGES = [["about", "About"], ["work", "Work"], ["contact", "Contact"]];
-  const OLD = { reel: "work", album: "about", service: "about", skills: "about" };      // addresses from earlier versions
-  const featured = C.work.filter(w => !w.also);
-  const tel = C.phone.replace(/[^+\d]/g, "");
+  const C = CONTENT, S = Scene.S, { flicker, bars, words, sound } = Text, { clamp, mod, ease } = Scene;
+  const $ = (q, el = document) => el.querySelector(q), $$ = (q, el = document) => [...el.querySelectorAll(q)];
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const root = document.documentElement, body = document.body, main = $("#main"), head = $(".head"), menu = $("#menu"), veil = $(".veil"), film = $(".film"), still = Scene.still;
+  const wait = ms => new Promise(r => setTimeout(r, still.matches ? 0 : ms)), pad = n => String(n).padStart(3, "0"), n = C.work.length;
+  const out = l => `<a class="hl" href="${esc(l.url)}" target="_blank" rel="noopener"><span class="fx">${esc(l.name || l.text)}</span></a>`;
+  const drawn = Scene.start($("#gl"));
+  S.items = C.work;
 
-  /* Small pieces */
-  const letters = text => `<span aria-hidden="true">${[...text].map((c, i) => c === "\n" ? "<br>" : c === " " ? " " : `<i style="--i:${i}">${esc(c)}</i>`).join("")}</span>`;
-  const big = (text, tag = "h1", cls = "huge") => `<${tag} class="${cls} rise" aria-label="${esc(text.replace(/\n/g, " "))}">${letters(text)}</${tag}>`;
-  const swap = text => `<span>${esc(text)}</span><span aria-hidden="true">${esc(text)}</span>`;
-  const roll = text => `<span class="roll"><span>${esc(text)}</span><span aria-hidden="true">${esc(text)}</span></span>`;       // rolls over on hover
-  const more = text => `<span class="more">${roll(text)} <b>&gt;</b></span>`;
-  const strip = list => `<div class="strip" style="--n:${list.length}"><div>${[0, 1].map(k => `<ul${k ? ' aria-hidden="true"' : ""}>${list.map(x => `<li><img src="${esc(x.image)}" alt="${k ? "" : esc(x.alt || x.title)}" loading="lazy" draggable="false"></li>`).join("")}</ul>`).join("")}</div></div>`;
-  const photo = x => `<img src="${esc(x.image)}" alt="${esc(x.alt)}">`;
-  const cutout = () => `<div class="open me"><div class="disc" aria-hidden="true">${disc()}</div><div class="rose">${photo(C.photos.disc)}</div></div>`;
-  const top = (small, text, box) => `<section class="hero page"><div class="headline">${small ? `<p class="eyebrow up">${esc(small)}</p>` : ""}<h1 class="huge heave">${esc(text).replace("\n", "<br>")}</h1></div>${box}</section>`;
-  const button = (text, href, more = "") => `<a class="btn" href="${esc(href)}" ${more}>${swap(text)}</a>`;
-  const tags = list => `<ul class="tags">${list.map(t => `<li>${esc(t)}</li>`).join("")}</ul>`;
-  const film = (src, poster, alt) => `<video muted loop playsinline preload="none" poster="${esc(poster)}" data-src="${esc(src)}" aria-label="${esc(alt)}"></video>`;
-  const laptop = (w, cls = "", moving = true) => `<div class="lap ${cls}" aria-hidden="true"><div>
-    <div class="base"><u></u><s></s></div><div class="under"></div><div class="front"></div><div class="side l"></div><div class="side r"></div>
-    <div class="lid"><div class="screen">${moving && (w.screen || w.films) ? film(w.screen || w.films[0].video, w.poster || w.films[0].poster, "") : `<img src="${esc(w.poster || w.films?.[0].poster || w.designs[0].image)}" alt="">`}</div><div class="shell"></div></div></div></div>`;
-  const title = (small, text) => `<div class="title"><p class="eyebrow">${esc(small)}</p>${big(text, "h2", "large")}</div>`;
-  const row = (label, text, href, more = out) => `<li><span class="eyebrow">${esc(label)}</span><a href="${esc(href)}" ${more}>${roll(text)}</a></li>`;
-  const chat = () => `<section class="inset chat">${title("Want to", "chat?")}
-    <div class="cells"><div class="copy"><p class="body">${esc(C.contact.text)}</p>${button("Contact me", "#contact")}</div>
-    <div class="now inv"><p class="eyebrow">My time in ${esc(C.city.split(",")[0])}</p><p class="time" data-zone="${esc(C.timeZone)}" data-short></p><p class="eyebrow" data-mood></p></div></div></section>`;
+  /* ---------- The parts that stay on every page ---------- */
+  head.innerHTML = `<div class="h1"><a class="hl" href="#home"><span class="fx logo">${esc(C.name)}</span></a><span class="fx role dim">${esc(C.role)}</span></div>
+    <div class="h2"><span class="fx">${esc(C.place)}</span><time>--:--:--</time></div>
+    <div class="h3"><button type="button" class="hl lights"><span class="fx"></span></button><button type="button" class="hl snd"><span class="fx"></span><span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button></div>
+    <nav class="h4" aria-label="Pages"><a class="hl" href="#contact"><span class="fx">Contacts</span></a><a class="hl" href="#approach"><span class="fx">Approach</span></a><button type="button" class="snd snd2"><span class="fx"></span></button><button type="button" class="open" aria-expanded="false" aria-controls="menu"><span class="fx">Menu</span></button></nav>`;
+  menu.innerHTML = `<span class="lab dim">Menu</span><nav><a href="#home">Homepage</a><a href="#approach">Approach</a><a href="#contact">Contacts</a></nav><div class="out lab">${C.socials.map(out).join("")}</div><button type="button" class="lab lights"><span class="fx"></span></button>`;
+  setInterval(() => { $(".h2 time").textContent = `${new Date().toLocaleTimeString("en-GB", { timeZone: C.timeZone })} ${C.zone}`; }, 1000);
 
+  // Hovering shuffles the letters and closes the bars.
+  const dress = el => $$(".hl", el).forEach(h => { bars(h); h.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") { $$(".fx", h).forEach(f => flicker(f)); sound.tick(2200, .1); } }); });
+
+  function lights(dark) {
+    S.dark = dark; root.dataset.theme = dark ? "dark" : "light"; $("meta[name=theme-color]").content = dark ? "#0b0b0b" : "#b9b9b9";
+    $$(".lights").forEach(b => { flicker($(".fx", b), dark ? "Lights on" : "Lights off"); });
+    if (S.tunnel) S.tunnel();
+  }
+  let dark = true; try { dark = localStorage.getItem("lights") !== "on"; } catch { /* private mode */ }
+  $$(".lights").forEach(b => b.addEventListener("click", () => { lights(!S.dark); try { localStorage.setItem("lights", S.dark ? "off" : "on"); } catch { /* private mode */ } }));
+  const heard = () => { body.classList.toggle("loud", sound.on); $$(".snd").forEach(b => { b.setAttribute("aria-pressed", sound.on); flicker($(".fx", b), sound.on ? "Sound on" : "Sound off"); }); };
+  $$(".snd").forEach(b => b.addEventListener("click", () => { sound.toggle(); heard(); }));
+  lights(dark); heard(); dress(head); dress(menu);
+
+  const opener = $(".open");
+  function toggleMenu(open) {
+    body.classList.toggle("menuOpen", open); menu.inert = !open; opener.setAttribute("aria-expanded", open); flicker($(".fx", opener), open ? "Close" : "Menu");
+    if (open) $("nav a", menu).focus({ preventScroll: true }); else if (menu.contains(document.activeElement)) opener.focus();
+  }
+  opener.addEventListener("click", () => toggleMenu(menu.inert));
+  menu.addEventListener("click", e => e.target.closest("nav a") && toggleMenu(false));
+
+  /* ---------- Pages ---------- */
   const views = {
-    home: () => `<section class="hero">
-        <div class="stage"><div class="open wide">${film(C.hero.video, C.hero.poster, C.hero.alt)}</div>
-          <div class="open mono">${photo(C.photos.side)}</div></div>
-        <div class="name">${big(C.wordmark, "h1", "huge").replace(/aria-label="[^"]*"/, `aria-label="${esc(C.name)}"`)}
-          <ul class="roles">${C.roles.map((r, i) => `<li class="up" style="--i:${i}">${esc(r)}</li>`).join("")}</ul>
-          <div class="spin up" style="--i:1.5" aria-hidden="true">${laptop(featured[0], "tiny", false)}</div></div></section>
-      <section class="inset grow">${title("The", "developer.")}
-        <div class="span"><div class="cells"><div class="copy"><p class="body">${esc(C.intro)}</p>${button("Learn more", "#about")}</div><div class="from"></div></div>
-        <div class="to"></div><div class="mover">${photo(C.photos.grow)}</div></div></section>
-      <section class="inset works">${title("Selected", "works.")}
-        <div class="deck" aria-label="Selected projects"><div class="thumbs">${featured.map((w, i) => `<button type="button" data-i="${i}" aria-label="Show ${esc(w.title)}"><img src="${esc(w.poster)}" alt="" loading="lazy"></button>`).join("")}</div>
-          <div class="card">${featured.map((w, i) => `<a class="slide" href="#work/${w.slug}" data-i="${i}"><div class="about inv"><h3>${esc(w.title)}</h3><p class="eyebrow">${esc(w.kind)}</p><p class="body">${esc(w.text)}</p>${tags(w.stack.split(", ").slice(0, 4))}${more("Learn more")}</div><div class="shot">${film(w.screen, w.poster, `${w.title} on screen`)}</div></a>`).join("")}</div>
-          <div class="keys"><button type="button" data-step="-1" aria-label="Previous project">←</button><button type="button" data-step="1" aria-label="Next project">→</button></div>
-          <div class="stand"><img src="${esc(C.photos.cutout.image)}" alt="" loading="lazy"></div></div></section>
-      <a class="belt" href="#work" aria-label="View all work"><div aria-hidden="true">${`<p>${"<span>View all work</span><span>/</span>".repeat(8)}</p>`.repeat(2)}</div></a>
-      <section class="skills"><div class="inset">${title("My", "skills.")}</div>${C.skills.map((s, i) => `<article class="skill"><p class="eyebrow">0${i + 1}</p><div><h3>${esc(s.title.toLowerCase())}</h3><p class="body">${esc(s.text)}</p></div>
-        <ul class="eyebrow">${s.tools.slice(0, 7).map(t => `<li>${esc(t)}</li>`).join("")}</ul><div class="pic"><img src="${esc(s.image)}" alt="${esc(s.alt)}" loading="lazy"></div></article>`).join("")}</section>${chat()}`,
-
-    about: () => { const a = C.about; return `${top("The", "developer.", `<div class="open"><div class="rose">${photo(C.photos.about)}</div></div>`)}
-      <section class="split"><div class="left"><div class="stick"><p class="eyebrow">Hi, I’m Shivam</p><h2 class="mid">This is me.</h2><div class="shown">${photo(C.photos.me)}</div><p class="eyebrow faint">${esc(C.photos.me.caption)}</p></div></div>
-        <div class="right"><p class="fill" aria-label="${esc(a.statement)}">${a.statement.split(" ").map(w => `<span aria-hidden="true">${esc(w)}</span>`).join(" ")}</p>
-          <div class="pad">${a.profile.map((p, i) => `<p class="body shown" style="--d:${i * 120}ms">${esc(p)}</p>`).join("")}${button("Get in touch", "#contact")}</div>
-          <div class="pad kit"><p class="eyebrow">What I work in</p><h2 class="mid">Toolkit</h2>${a.stack.map((s, i) => `<div class="shown" style="--d:${i * 90}ms"><h3><span>0${i + 1}</span> ${esc(s.label.toLowerCase())}</h3>${tags(s.text.split(", "))}</div>`).join("")}</div></div></section>
-      <section class="numbers inv">${a.numbers.map(n => `<div><b data-count>${esc(n.number)}</b><p>${esc(n.label)}</p></div>`).join("")}</section>
-      ${strip(C.photos.strip)}
-      <section class="record">${a.record.map(g => `<div class="inset">${title("My", g.title + ".")}</div>${g.rows.map((x, i) => `<article class="line shown" style="--d:${i * 90}ms"><p class="eyebrow">${esc(x.when)}</p><div><h3>${esc(x.role)}</h3><p>${esc(x.where)}</p></div>
-        <ul>${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul></article>`).join("")}`).join("")}</section>
-      <section class="inset">${title("How I", "work.")}<div class="three">${a.approach.items.map((x, i) => `<div><p class="eyebrow">0${i + 1}</p><h3>${esc(x.title)}</h3><p>${esc(x.text)}</p></div>`).join("")}</div></section>${chat()}`; },
-
-    work: () => `${top("Things I’ve built", "works.", cutout())}
-      <section class="featured"><div class="inset">${title("Start here", "featured.")}</div>${featured.slice(0, 3).map(w => `<article class="feat"><a class="see" href="#work/${w.slug}" tabindex="-1" aria-hidden="true">${laptop(w)}</a>
-        <div class="tell"><h3><a href="#work/${w.slug}">${esc(w.title)}</a></h3><p class="body">${esc(w.text)}</p><p class="eyebrow">${esc(w.kind)}</p>${tags(w.stack.split(", "))}<a href="#work/${w.slug}" aria-label="Learn more about ${esc(w.title)}">${more("Learn more")}</a></div></article>`).join("")}</section>
-      <section class="inset index">${title("Everything", "the rest.")}
-        <div class="sift"><label><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20 15.2 15.2"/></svg><input type="search" placeholder="Search works" aria-label="Search works"></label>
-          <div role="group" aria-label="Filter works">${["All", ...new Set(C.work.flatMap(w => w.tags))].map((t, i) => `<button type="button" data-tag="${i ? esc(t) : ""}" aria-pressed="${!i}">${esc(t)}</button>`).join("")}</div></div>
-        <div class="tiles" aria-live="polite"></div></section>${chat()}`,
-
-    project: w => { const next = C.work[(C.work.indexOf(w) + 1) % C.work.length]; return `<section class="show"><div class="track" aria-hidden="true"><div class="hold"><div class="frame"><p class="pair"><b>${esc(w.title)}</b><span class="eyebrow">${esc(w.kind)}</span></p><p class="pair eyebrow faint"><span>${w.screen || w.films ? "Showreel" : "Cover"}</span><span>Scroll to turn</span></p></div>${laptop(w)}</div></div>
-        <div class="lead"><div><p class="eyebrow">${esc(w.kind)}${w.year ? `, ${esc(w.year)}` : ""}</p><h1 class="tall">${esc(w.title)}</h1>${tags(w.stack ? w.stack.split(", ") : [w.role])}</div></div>
-        <div class="right"><div class="pad"><p class="eyebrow">The work</p><p class="say">${esc(w.text)}</p></div>
-          ${w.points ? `<div class="pad"><h2 class="mid">the details.</h2><ol class="points">${w.points.map((p, i) => `<li><span class="eyebrow">0${i + 1}</span>${esc(p)}</li>`).join("")}</ol></div>` : ""}
-          ${w.films ? `<div class="pad"><h2 class="mid">${w.films.length > 1 ? "the films." : "the film."}</h2>${w.films.map(f => `<figure class="film"><video playsinline preload="none" poster="${esc(f.poster)}" src="${esc(f.video)}" aria-label="${esc(f.title)}"></video><figcaption class="pair"><span>${esc(f.title)}</span><button type="button" data-play>Play film</button></figcaption></figure>`).join("")}</div>` : ""}
-          ${w.designs ? `<div class="pad"><h2 class="mid">the designs.</h2><div class="gallery">${w.designs.map(d => `<figure><div><img src="${esc(d.image)}" alt="${esc(d.title)}" loading="lazy" style="object-position:${esc(d.focus)};transform-origin:${esc(d.focus)};scale:${+d.zoom || 1}"></div><figcaption class="eyebrow">${esc(d.title)}</figcaption></figure>`).join("")}</div></div>` : ""}
-          ${w.links ? `<div class="pad links"><h2 class="mid">related links.</h2><ul class="rows">${w.links.map(l => row(l.text, l.url.replace(/^https:\/\/(www\.)?|\/$/g, ""), l.url)).join("")}</ul></div>` : ""}</div></section>
-      ${w.designs ? strip(w.designs) : ""}
-      <a class="next inv" href="#work/${next.slug}"><p class="eyebrow">Next project</p><span class="large">${esc(next.title)}</span></a>`; },
-
-    contact: () => `${top("Don’t be shy", "contact\nme.", `<div class="open"><div class="rose">${photo(C.contact)}</div></div>`)}
-      <section class="inset hello"><div class="cells"><div class="copy"><h2 class="large">say hello.</h2><p class="body">${esc(C.contact.text)}</p>
-          <p class="eyebrow">${esc(C.city)} <span class="time" data-zone="${esc(C.timeZone)}"></span></p></div>
-        <ul class="rows"><li><span class="eyebrow">Email</span><a href="mailto:${esc(C.email)}">${esc(C.email)}</a><button type="button" class="btn" data-copy>${swap("Copy")}</button></li>
-          ${C.phone ? row("Phone", C.phone, `tel:${tel}`, "") : ""}${C.socials.map(s => row(s.name, s.url.replace(/^https:\/\/(www\.)?|\/$/g, ""), s.url)).join("")}</ul></div></section>`,
+    home: () => `<h1 class="real">${esc(C.name)}, ${esc(C.role.toLowerCase())}: selected work</h1><section class="home" aria-label="Selected work">
+      <span class="side l lab ui"></span><span class="side r lab ui"></span>
+      ${["a", "b", "c", "d"].map(k => `<i class="br ${k}" aria-hidden="true"></i>`).join("")}${[0, 1, 2, 3].map(() => `<span class="corner lab ui"></span>`).join("")}
+      <ol class="list lab ui">${C.work.map(w => `<li><a href="#work/${w.slug}"><span><span class="hl"><span class="fx">${esc(w.title)}</span></span></span><span><span class="hl"><span class="fx">${esc(w.kind)}</span></span></span></a></li>`).join("")}</ol>
+      <div class="desc ui"><p class="say"></p><p class="more lab"></p></div>
+      <div class="gal lab" role="region" aria-label="Project gallery" tabindex="-1" inert><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="bc">(Drag to navigate)</span>
+        <div class="info"></div><button type="button" class="hl x"><span class="fx">Close</span></button><button type="button" class="hl btn" aria-expanded="false"><span class="fx">Project info</span></button></div></section>`,
+    approach: () => `<section class="approach"><h1 class="real">About ${esc(C.name)}: how I work</h1><p class="real">${C.approach.lines.map(esc).join(" ")}</p></section>`,
+    contact: () => {
+      const w = s => s.split(" ").map(x => `<span class="w">${esc(x)}</span>`).join(" "), blank = (id, hint, type, fill) => `<label class="w blank"><span>${hint}</span><input name="${id}" type="${type}" placeholder="${hint}" aria-label="${hint}" autocomplete="${fill}" required></label>`;
+      const pick = id => `<button type="button" class="w pick" data-list="${id}"></button>`;
+      return `<section class="contact"><div class="in"><aside class="lab"><span class="hi fx">Let’s talk</span><div>${C.socials.map(out).join("")}</div>
+        <div><a class="hl" href="mailto:${esc(C.email)}"><span class="fx">${esc(C.email)}</span></a>${C.phone ? `<a class="hl" href="tel:${C.phone.replace(/\s/g, "")}"><span class="fx">${esc(C.phone)}</span></a>` : ""}</div></aside>
+        <form novalidate aria-labelledby="hi"><h1 id="hi" style="font:inherit">${w(`Hi ${C.name.split(" ")[0]},`)}</h1>
+        ${w("I’m")} ${blank("name", "your name", "text", "name")} <br class="bm">${w("from")} ${blank("company", "company", "text", "organization")}<span class="w">.</span><br>
+        ${w("I’d like to talk about")} <br class="bm">${pick("topics")}<span class="w">,</span><sup></sup><br>${w("ideally")} <br class="bm">${pick("times")}<span class="w">.</span><sup></sup><br>
+        ${w("You can reach me at")}<br>${blank("email", "your email", "email", "email")}<span class="w">.</span>
+        <button class="send w"><i aria-hidden="true">↳</i>Send</button><p class="note lab" role="status">Send opens your email app with this letter written</p></form></div></section>`;
+    },
   };
-  function disc() { return `<svg viewBox="0 0 200 200"><defs><path id="ring" d="M100 100m-80 0a80 80 0 1 1 160 0a80 80 0 1 1-160 0"/></defs><circle cx="100" cy="100" r="99"/>${[66, 58, 50, 42].map(r => `<circle class="g" cx="100" cy="100" r="${r}"/>`).join("")}<text textLength="496"><textPath href="#ring">BUILD IT · CHECK IT · FIX IT · BUILD IT · CHECK IT · FIX IT · </textPath></text></svg>`; }
 
-  /* The frame around every page */
-  const socials = C.socials.map(s => `<li><a href="${esc(s.url)}" ${out}>${roll(s.name)}</a></li>`).join("");
-  const clocks = C.clocks.map(([city, zone], i) => `<li${i ? "" : ' class="inv"'}>${esc(city)} <span class="time" data-zone="${esc(zone)}"></span></li>`).join("<li>/</li>") + "<li>/</li>";
-  bar.innerHTML = `<a class="logo" href="#home" aria-label="${esc(C.name)}, home">${esc(C.wordmark)}</a>
-    <div class="clocks" aria-hidden="true"><div><ul>${clocks}</ul><ul>${clocks}</ul></div></div>
-    <button type="button" class="theme" aria-label="Dark mode"><span class="roll"><span></span><span aria-hidden="true"></span></span><i></i></button>`;
-  const peeks = [C.hero.poster, C.photos.about.image, C.work[0].poster, C.contact.image];
-  drawer.innerHTML = `<button type="button" class="shade" tabindex="-1" aria-hidden="true"></button><div class="peek" aria-hidden="true">${peeks.map(src => `<img alt="" data-src="${esc(src)}">`).join("")}</div>
-    <div class="panel" role="dialog" aria-modal="true" aria-label="Menu"><div class="shut"></div>
-    <nav aria-label="Pages"><ul>${[["home", "Home"], ...PAGES].map(([id, n], i) => `<li style="--i:${i}"><a href="#${id}"><small>0${i + 1}</small>${roll(n.toLowerCase())}</a></li>`).join("")}</ul></nav><ul class="eyebrow">${socials}</ul></div>`;
-  foot.innerHTML = `${strip([...C.work.find(w => w.designs).designs, C.photos.grow].map(x => ({ ...x, alt: "" })))}<nav class="thirds" aria-label="Footer">${PAGES.map(([id, n]) => `<a href="#${id}">${roll(n)}</a>`).join("")}</nav>
-    <div class="ends"><div><p class="eyebrow">Elsewhere</p><ul>${C.socials.map(s => `<li><a href="${esc(s.url)}" ${out}>${roll(s.name)} <b>→</b></a></li>`).join("")}</ul></div>
-      <div><p class="eyebrow">Write to me</p><p><a href="mailto:${esc(C.email)}">${esc(C.email)}</a></p><p class="eyebrow faint">© 2026 ${esc(C.name)}</p></div></div>
-    <p class="mark rise" aria-hidden="true">${letters(C.wordmark)}</p>`;
+  /* ---------- Home: the reel ---------- */
+  let current = -1, idle = 0, held = false, still4 = 0, ui = {};
+  function select(i, first) {
+    if (i === current && !first) return;
+    current = i; const w = C.work[i]; if (!ui.say) return;
+    flicker(ui.l, `${pad(i + 1)} / ${pad(n)}`); flicker(ui.r, w.date.match(/^\d/) ? `©${w.date}` : w.date);
+    ui.corners.forEach((c, k) => flicker(c, w.tags[k] || ""));
+    $$("li", ui.list).forEach((li, k) => { li.classList.toggle("on", k === i); $$(".hl", li).forEach(h => h.classList.toggle("on", k === i)); });
+    words(ui.say, w.line); flicker(ui.more, w.role); sound.tick();
+    Scene.play(w.clip); w.images.slice(0, 2).forEach(Scene.picture);
+  }
+  function frame(dt) {
+    if (S.page !== "home" || !ui.say) return;
+    if (!body.classList.contains("wait")) {
+      if (Math.abs(S.speed) < 6) select(mod(Math.round(S.pos), n));
+      still4 += dt; idle += dt;
+      if (still4 > .16 && !drag) S.target = Math.round(S.target);                 // settle on the nearest project
+      if (idle > 5.5 && !held && !S.galleryTo && !still.matches && menu.inert) { S.target = Math.round(S.target) + 1; idle = 0; }
+    }
+    if (S.info > .3 && !drag && !still.matches) S.toY += dt * 26;                  // the strip drifts while the project is read
+    // The corner marks sit around the front picture, and move out with it as the gallery opens.
+    const [W, H] = Scene.size, z = Scene.sizes(), g = Scene.galleryAt(), t = ease(S.gallery), o = opening, w = Scene.mix(z.w + 26, g.w - 34, t) * o.w, h = Scene.mix(z.h + 26, g.h - 34, t) * o.h;
+    const x = W / 2, y = H / 2 - Scene.mix(z.lift, 0, t), l = x - w / 2, r = x + w / 2, a = y - h / 2, b = y + h / 2;
+    [[l, a], [r - 14, a], [l, b - 14], [r - 14, b - 14]].forEach(([p, q], k) => { ui.br[k].style.transform = `translate(${p}px,${q}px)`; ui.br[k].style.opacity = o.a * (1 - S.info); });
+    [[l - 12, a, -100], [r + 12, a, 0], [l - 12, b - 16, -100], [r + 12, b - 16, 0]].forEach(([p, q, s], k) => { ui.corners[k].style.transform = `translate(${p}px,${q}px) translateX(${s}%)`; });
+  }
+  S.onFrame = frame;
+  const opening = { w: 1, h: 1, a: 1 };
+  function goTo(i) { S.target = Math.round(S.target) + mod(i - Math.round(S.target) + Math.floor(n / 2), n) - Math.floor(n / 2); idle = still4 = 0; }
 
-  const toggle = $(".theme"), label = () => { const d = document.documentElement.dataset.theme === "dark"; toggle.setAttribute("aria-pressed", d); $$(".roll span", toggle).forEach(e => { e.textContent = d ? "Dark" : "Light"; }); };
-  toggle.onclick = () => { M.theme(toggle); setTimeout(label, 30); }; label();
-  const burger = $(".burger");
-  const looks = $$(".peek img", drawer), items = $$("nav li", drawer); let level = 1, seen = -1;
-  function peek(i) {                                                // the picture beside the menu follows the item you point at
-    if (i === seen || !looks[i]) return; const e = looks[i]; seen = i;
-    e.src ||= e.dataset.src; e.style.zIndex = ++level;
-    if (!M.still.matches) e.animate({ clipPath: ["inset(0 0 100% 0)", "inset(0 0 0 0)"] }, { duration: 650, easing: "cubic-bezier(.22,1,.36,1)" });
+  function openGallery(i) {
+    const w = C.work[i], gal = $(".gal"); goTo(i); S.active = i; S.panX = S.panY = S.toX = S.toY = 0; S.galleryTo = 1; S.infoTo = 0; w.images.forEach(Scene.picture);
+    if (still.matches) S.pos = S.target;
+    select(i); body.classList.add("deep"); body.classList.remove("reading"); gal.inert = false; ui.list.inert = true; head.inert = true;
+    flicker($(".tl", gal), w.title); flicker($(".tr", gal), w.date.match(/^\d/) ? `©${w.date}` : w.date); $(".bc", gal).textContent = w.films?.some(f => w.images.includes(f.poster)) ? "(Drag to navigate, tap a still to play)" : "(Drag to navigate)"; $(".bl", gal).innerHTML = w.tags.slice(0, 2).map(esc).join("<br>");
+    const next = C.work[(i + 1) % n];
+    $(".info", gal).innerHTML = `<div class="in"><h2>${esc(w.title)}<small class="lab">${pad(i + 1)} / ${pad(n)}</small></h2><div class="body"><p>${esc(w.line)}</p>${w.about.map(p => `<p>${esc(p)}</p>`).join("")}
+      <dl><dt>Role</dt><dd>${esc(w.role)}</dd>${w.stack ? `<dt>Stack</dt><dd>${esc(w.stack)}</dd>` : ""}<dt>${w.date.match(/^\d/) ? "Year" : "Where"}</dt><dd>${esc(w.date)}</dd></dl>
+      <div class="acts">${(w.films || []).map((f, k) => `<button type="button" class="hl" data-film="${k}"><span class="fx">Play ${esc(f.title)}</span></button>`).join("")}${(w.links || []).map(out).join("")}</div>
+      <p class="nextp lab"><span class="dim">Next</span>&nbsp; <a class="hl" href="#work/${next.slug}"><span class="fx">${esc(next.title)}</span></a></p></div></div>`;
+    $(".info", gal).inert = true; $(".btn", gal).setAttribute("aria-expanded", false); flicker($(".btn .fx", gal), "Project info"); dress($(".info", gal));
+    gal.focus({ preventScroll: true });
   }
-  const resting = () => Math.max(0, items.findIndex(li => $("a", li).hasAttribute("aria-current")));
-  items.forEach((li, i) => { li.onpointerenter = () => peek(i); li.onpointerleave = () => peek(resting()); li.onfocusin = () => peek(i); });
-  let opened = false;
-  function menu(open) {
-    if (open === opened) return; opened = open;
-    document.documentElement.classList.toggle("menu", open); burger.setAttribute("aria-expanded", open); burger.setAttribute("aria-label", open ? "Close menu" : "Open menu");
-    drawer.inert = !open; main.inert = foot.inert = bar.inert = open;
-    if (open) { seen = -1; peek(resting()); }
-    burger.focus({ preventScroll: true });
+  function read(yes) {
+    S.infoTo = yes ? 1 : 0; S.toX = Math.round(S.toX / Scene.galleryAt().stepX) * Scene.galleryAt().stepX; if (yes) { S.toX = 0; S.toY = 0; }
+    body.classList.toggle("reading", yes); const b = $(".gal .btn"); b.setAttribute("aria-expanded", yes); $(".gal .info").inert = !yes; flicker($(".fx", b), yes ? "Close info" : "Project info");
+    if (yes) { flicker($(".info small")); $(".info").scrollTop = 0; } sound.tick(900);
   }
-  burger.onclick = () => menu(!opened); $(".shade", drawer).onclick = () => menu(false);
-  addEventListener("keydown", e => { if (e.key === "Escape") menu(false); });
-  drawer.addEventListener("click", e => { if (e.target.closest("nav a")) menu(false); });
+  function closeGallery() {
+    if (!S.galleryTo) return;
+    S.galleryTo = 0; S.infoTo = 0; S.toX = S.toY = 0; body.classList.remove("deep", "reading"); head.inert = false; idle = 0;
+    const gal = $(".gal"); if (gal) { const back = gal.contains(document.activeElement); gal.inert = true; ui.list.inert = false; if (back) $$("a", ui.list)[current]?.focus({ preventScroll: true }); }
+  }
+  function setUpHome() {
+    ui = { l: $(".side.l"), r: $(".side.r"), br: $$(".br"), corners: $$(".corner"), list: $(".list"), say: $(".say"), more: $(".more") };
+    $$(".list li a").forEach(bars); held = false; idle = 0;
+    $$(".list a").forEach((a, i) => { a.addEventListener("pointerenter", e => { if (e.pointerType !== "touch") { held = true; goTo(i); } }); a.addEventListener("pointerleave", () => { held = false; idle = 0; }); a.addEventListener("focus", () => goTo(i)); });
+    $(".gal .btn").addEventListener("click", () => read(!S.infoTo)); $(".gal .x").addEventListener("click", () => { location.hash = "home"; });
+    $(".info").addEventListener("click", e => {
+      const f = e.target.closest("[data-film]");
+      if (f) watch(C.work[S.active].films[f.dataset.film]);
+      else if (!e.target.closest("a,button,p,h2,dl")) read(false);
+    });
+    current = -1;
+  }
+  function watch(v) {
+    film.innerHTML = `<p class="lab">${esc(v.title)}</p><button type="button" class="lab">Close</button><video src="${esc(v.video)}" poster="${esc(v.poster)}" controls autoplay playsinline></video>`; $("button", film).onclick = () => film.close(); film.showModal(); Scene.run(false); $("video", film).play().catch(() => {});
+  }
+  const filmAt = (x, y) => { const url = Scene.pictureAt(x, y); return C.work[S.active].films?.find(f => f.poster === url); };
+  film.addEventListener("close", () => { film.innerHTML = ""; Scene.run(!document.hidden); });
+
+  /* ---------- Approach: the tunnel ---------- */
+  S.tunnel = null;
+  async function setUpApproach() {
+    const A = C.approach, [night, day] = [A.portrait, A.portraitLight].map(src => Object.assign(new Image(), { src }));
+    await Promise.all([night.decode(), day.decode(), document.fonts.load('50px "IBM Plex Mono"')]).catch(() => {});
+    if (!drawn || S.page !== "approach") return;
+    Scene.drawAtlas(); const all = [A.hint, ...A.lines];
+    S.tunnel = () => { Scene.portrait(S.dark ? night : day, A.crop, A.lines.join(" ")); Scene.setLines(all); }; S.tunnel();
+    S.travel = S.travelTo = 0; S.shown = 1;
+    const at = S.travelTo; await wait(1300); if (S.travelTo === at) S.travelTo = 1;      // the portrait comes apart by itself
+  }
+
+  /* ---------- Contact: the letter ---------- */
+  function setUpContact() {
+    const form = $("form"), picked = { topics: 0, times: 0 }, fields = $$("input", form), note = $(".note"), says = note.textContent;
+    $$(".pick", form).forEach(b => {
+      const id = b.dataset.list, list = C.letter[id], count = b.nextElementSibling.nextElementSibling, show = () => { flicker(b, list[picked[id]]); count.textContent = `${picked[id] + 1}/${list.length}`; };
+      b.addEventListener("click", () => { picked[id] = (picked[id] + 1) % list.length; show(); sound.tick(1200); }); show();
+    });
+    const good = f => f.value.trim() && f.checkValidity();
+    fields.forEach(f => f.addEventListener("input", () => { f.previousElementSibling.textContent = f.value || f.placeholder; form.classList.toggle("ready", fields.every(good)); note.textContent = says; note.classList.remove("bad"); }));
+    form.addEventListener("submit", e => {
+      e.preventDefault(); const bad = fields.find(f => !good(f));
+      if (bad) { note.textContent = bad.value ? "That email address doesn’t look right" : `Add ${bad.placeholder} first`; note.classList.add("bad"); bad.focus(); return; }
+      const v = Object.fromEntries(fields.map(f => [f.name, f.value.trim()])), topic = C.letter.topics[picked.topics];
+      const text = `Hi ${C.name.split(" ")[0]},\n\nI’m ${v.name} from ${v.company}. I’d like to talk about ${topic}, ideally ${C.letter.times[picked.times]}.\n\nYou can reach me at ${v.email}.`;
+      note.textContent = `Your email app should be open. If not, write to ${C.email}`;
+      location.href = `mailto:${C.email}?subject=${encodeURIComponent(`About ${topic}`)}&body=${encodeURIComponent(text)}`;
+    });
+    $$(".w", form).forEach((w, i) => setTimeout(() => w.classList.add("on"), still.matches ? 0 : 150 + i * 45));
+  }
+
+  /* ---------- Moving between pages ---------- */
+  const old = { about: "approach", skills: "approach", service: "approach", album: "approach", work: "home", reel: "home" };
+  const titles = { home: `${C.name} | ${C.role}`, approach: `Approach | ${C.name}`, contact: `Contact | ${C.name}` };
+  function where() {
+    let id = decodeURIComponent(location.hash.slice(1)) || "home"; const slug = id.startsWith("work/") ? id.slice(5) : "", i = C.work.findIndex(w => w.slug === slug);
+    if (slug) return { page: "home", project: i };
+    id = old[id] || id; return { page: views[id] ? id : "home", project: -1 };
+  }
+  let page = "", turn = 0;
+  function build(id) {
+    page = S.page = id; ui = {}; S.tunnel = null; S.gallery = S.galleryTo = S.info = S.infoTo = 0; body.classList.remove("deep", "reading"); head.inert = false; Scene.play("");
+    main.innerHTML = views[id](); dress(main); body.dataset.page = id; S.shown = id === "home" ? 1 : 0;
+    flicker($(".logo"), id === "home" ? C.name : "Back to home"); $(".role").hidden = id !== "home";
+    $$(".head nav a, .menu nav a").forEach(a => { const on = a.hash === `#${id}`; if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    $$(".head nav a").forEach(a => a.classList.toggle("on", a.hash === (id === "contact" ? "#approach" : "#contact")));
+    if (id === "home") setUpHome(); else if (id === "approach") setUpApproach(); else setUpContact();
+  }
+  async function route(first) {
+    const { page: id, project } = where(), mine = ++turn;
+    if (id !== page) {
+      if (!first) { flicker($("span", veil), project >= 0 ? C.work[project].title : { home: "Homepage", approach: "Approach", contact: "Contacts" }[id]); veil.classList.add("on"); await wait(420); if (mine !== turn) return; }
+      build(id); if (!first) { main.focus({ preventScroll: true }); if (id === "home") select(mod(Math.round(S.pos), n), true); }
+      await wait(60); veil.classList.remove("on");
+    }
+    document.title = project >= 0 ? `${C.work[project].title} | ${C.name}` : titles[id];
+    if (first) await intro(); if (mine !== turn) return;
+    if (project >= 0) openGallery(project); else closeGallery();
+  }
+  addEventListener("hashchange", () => { if (!menu.inert) toggleMenu(false); route(false); });
+
+  // The opening: a count to 100 while the names flicker and the corner marks open out, then the reel spins in.
+  const tween = (ms, f) => new Promise(done => { if (still.matches) { f(1); return done(); } const t0 = performance.now(); const go = t => { const k = clamp((t - t0) / ms); f(k); if (k < 1) requestAnimationFrame(go); else done(); }; requestAnimationFrame(go); });
+  async function intro() {
+    const count = $(".load .count"), which = $(".load .which"), home = page === "home";
+    const ready = Promise.race([Promise.all([...(home && drawn ? C.work.map(w => Scene.picture(w.images[0]).done) : []), document.fonts.ready]), new Promise(r => setTimeout(r, 6000))]);
+    if (home) {
+      S.shown = 0; Object.assign(opening, { w: 0, h: 0, a: 0 }); const z = Scene.sizes(), least = [28 / (z.w + 26), 28 / (z.h + 26)]; let name = -1;
+      const progress = tween(1900, k => {
+        flickerCount(count, Math.round(ease(k) * 100)); const i = Math.min(n - 1, Math.floor(k * n)); if (i !== name) { name = i; flicker(which, C.work[i].title); }
+        opening.a = clamp(k * 8); opening.w = Math.max(least[0], ease(clamp((k - .15) / .5))); opening.h = Math.max(least[1], ease(clamp((k - .5) / .5)));
+      });
+      await progress; await ready; if (drawn) Scene.drawWords();
+      S.pos = still.matches ? 0 : -n * .55; S.target = 0; Object.assign(opening, { w: 1, h: 1, a: 1 });
+    } else await ready;
+    body.classList.remove("wait");
+    $$(".head .fx").forEach((f, i) => f.offsetParent && flicker(f, undefined, { type: true, wait: 60 + i * 40 }));
+    if (home) {
+      $$(".list .fx").forEach((f, i) => flicker(f, undefined, { type: true, wait: 160 + i * 35 })); select(0, true);
+      tween(260, k => { S.shown = k; });
+      if (!drawn) { S.shown = 1; }
+    }
+  }
+  const flickerCount = (el, v) => { el.textContent = `${pad(v)} / 100`; };
+
+  /* ---------- Pointer, wheel, touch and keys ---------- */
+  const cursor = $(".cursor"), tag = $(".tag"); bars(tag); const label = document.createElement("span"); tag.append(label);
+  let drag = null, says = "", px = 0, py = 0, tx = 0, ty = 0;
+  function say(t) { if (t === says) return; says = t; tag.classList.toggle("on", !!t); if (t) flicker(label, t); }
+  const overFront = (x, y) => { const [W, H] = Scene.size, z = Scene.sizes(); return Math.abs(x - W / 2) < z.w / 2 + 6 ? (y - H / 2 + z.lift) / z.each : NaN; };
+  function hit(x, y) {
+    if (!Scene.sizes().side) { const d = Math.round(overFront(x, y)); return Number.isNaN(d) || Math.abs(d) > 1 ? null : d; }
+    const [W, H] = Scene.size, z = Scene.sizes(); return Math.abs(y - H / 2 + z.lift) < z.h / 2 ? Math.round((x - W / 2) / z.each) : null;
+  }
+  addEventListener("pointermove", e => {
+    const [W, H] = Scene.size; if (e.pointerType === "mouse") { body.classList.add("pointer"); S.mouse = [e.clientX / W * 2 - 1, e.clientY / H * 2 - 1]; S.at = [e.clientX, e.clientY]; }
+    px = e.clientX; py = e.clientY; cursor.style.transform = `translate(${px}px,${py}px)`;
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.hypot(dx, dy) > 6) drag.moved = true;
+      if (S.page === "approach") S.travelTo = drag.t - dy * .0032;
+      else if (S.galleryTo) { if (!S.infoTo) S.toX = drag.px - dx * 1.4; S.toY = drag.py - dy * 1.4; }
+      else if (S.page === "home") { const z = Scene.sizes(); S.target = drag.t - (z.side ? dx : dy) / z.each; idle = 0; }
+      return;
+    }
+    let t = "", over = -1; const bare = e.target.id === "gl" || e.target === main;
+    if (bare && S.page === "home") {
+      if (S.galleryTo) t = filmAt(px, py) ? `Play ${filmAt(px, py).title}` : S.infoTo ? "" : px < W * .2 ? "Prev" : px > W * .8 ? "Next" : "Click to close";
+      else { const d = hit(px, py); if (d !== null) { over = mod(Math.round(S.pos) + d, n); t = d ? "" : "Open project"; } }
+    }
+    S.hover = over; held = over >= 0 || !!e.target.closest?.(".list"); say(e.pointerType === "mouse" ? t : "");
+  });
+  (function follow() { tx += (px + 14 - tx) * .22; ty += (py + 12 - ty) * .22; tag.style.transform = `translate(${Math.min(tx, innerWidth - tag.offsetWidth - 8)}px,${ty}px)`; requestAnimationFrame(follow); })();
+  document.addEventListener("pointerleave", () => { S.at = null; S.hover = -1; held = false; say(""); });
+  $("#gl").addEventListener("pointerdown", e => { if (body.classList.contains("wait") || e.button) return; drag = { x: e.clientX, y: e.clientY, t: S.page === "approach" ? S.travelTo : S.target, px: S.toX, py: S.toY, moved: false }; e.target.setPointerCapture(e.pointerId); });
+  const drop = e => {
+    if (!drag) return; const d = drag; drag = null; still4 = 0; idle = 0; if (d.moved || e.type === "pointercancel" || S.page !== "home") return;
+    if (S.galleryTo) { const v = filmAt(e.clientX, e.clientY); if (v) return watch(v); if (S.infoTo) return read(false); const x = e.clientX / innerWidth; if (x < .2) near(-1); else if (x > .8) near(1); else location.hash = "home"; return; }
+    const at = hit(e.clientX, e.clientY); if (at === 0) location.hash = `work/${C.work[mod(Math.round(S.target), n)].slug}`; else if (at !== null) S.target = Math.round(S.target) + at;
+  };
+  $("#gl").addEventListener("pointerup", drop); $("#gl").addEventListener("pointercancel", drop);
+  const near = by => { location.hash = `work/${C.work[mod(S.active + by, n)].slug}`; };
+  addEventListener("wheel", e => {
+    if (!menu.inert || film.open || S.page === "contact" || body.classList.contains("wait") || e.target.closest?.(".info")) return;
+    const k = e.deltaMode === 1 ? 24 : 1, dy = clamp(e.deltaY * k, -240, 240), dx = clamp(e.deltaX * k, -240, 240);
+    if (S.page === "approach") S.travelTo += dy * .0008; else if (S.galleryTo) { S.toX += dx; S.toY += dy; } else { S.target += (Math.abs(dy) > Math.abs(dx) ? dy : dx) * .0028; still4 = idle = 0; }
+  }, { passive: true });
   addEventListener("keydown", e => {
-    if (e.key !== "Tab" || !opened) return;                         // Tab stays inside the open menu
-    const all = [burger, ...$$(".panel a", drawer)], end = e.shiftKey ? all[0] : all.at(-1);
-    if (document.activeElement === end) { e.preventDefault(); (e.shiftKey ? all.at(-1) : all[0]).focus(); }
+    if (film.open || e.target.matches?.("input")) return; const k = e.key;
+    if (k === "Escape") { if (!menu.inert) toggleMenu(false); else if (S.infoTo) read(false); else if (S.galleryTo) location.hash = "home"; return; }
+    const by = { ArrowDown: 1, ArrowRight: 1, PageDown: 1, ArrowUp: -1, ArrowLeft: -1, PageUp: -1 }[k]; if (!by || !menu.inert || body.classList.contains("wait")) return;
+    if (S.page === "approach") S.travelTo = Math.round(S.travelTo) + by; else if (S.galleryTo && !S.infoTo) near(by); else if (S.page === "home" && !S.galleryTo) { S.target = Math.round(S.target) + by; still4 = idle = 0; }
   });
 
-  /* Clocks */
-  const zones = {};
-  const read = (zone, short) => (zones[zone + !!short] ||= new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", ...(short ? {} : { second: "2-digit" }), hourCycle: "h23", timeZone: zone })).format();
-  function clock() {
-    if (document.hidden) return;
-    const now = {}; $$(".time").forEach(e => { const z = e.dataset.zone, k = z + ("short" in e.dataset); const t = now[k] ||= read(z, "short" in e.dataset); if (e.textContent !== t) e.textContent = t; });
-    const h = +read(C.timeZone, true).slice(0, 2), mood = $("[data-mood]");
-    if (mood) mood.textContent = h < 7 ? "Probably asleep. Write anyway." : h < 10 ? "Coffee first, then email." : h < 19 ? "At my desk, building something." : "Off work. Still reading email.";
-  }
-  setInterval(clock, 1000); document.addEventListener("visibilitychange", clock);
-
-  /* Pictures and rows wipe up from their lower edge the first time you reach them. */
-  function reveal(box) {
-    const all = $$(".shown:not(.in)", box); all.forEach(e => M.whenSeen(e, () => e.classList.add("in")));
-    setTimeout(() => all.forEach(e => e.classList.add("in")), 3500);
-  }
-
-  /* What each page does as you scroll */
-  let deckTimer = 0;
-  function setUp(id) {
-    $$("video[data-src]", main).forEach(M.films);
-    const quiet = M.still.matches;
-
-    $$(".tiny", main).forEach(l => { M.pose(l, 1, -28, -18); if (!quiet) l.classList.add("idle"); });
-    $$(".feat .lap", main).forEach(l => { M.pose(l, 1, 19.5, -11); if (!quiet) l.classList.add("float"); });
-
-    const mover = $(".mover", main);
-    if (mover) {                                                     // the photo that grows from the small cell into the large one
-      const box = mover.parentNode, from = $(".from", main), to = $(".to", main);
-      const place = (r, h) => {
-        const p = quiet ? 1 : M.smooth(M.clamp(((h - r.top) / h - .5) * 2)), f = from.getBoundingClientRect(), t = to.getBoundingClientRect();
-        const s = { top: M.mix(f.top, t.top, p) - r.top, left: M.mix(f.left, t.left, p) - r.left, width: M.mix(f.width, t.width, p), height: M.mix(f.height, t.height, p) };
-        for (const k in s) mover.style[k] = s[k].toFixed(1) + "px";
-      };
-      M.onScroll(box, place); place(box.getBoundingClientRect(), innerHeight);
-    }
-
-    const show = $(".show", main);
-    if (show) {                                                      // the project laptop: large under the title, then small on the left, turning as you read
-      const hold = $(".hold", show), lap = $(".lap", show), lead = $(".lead > div", show), frame = $(".frame", show); let now;
-      const draw = t => {
-        const r = show.getBoundingClientRect(), W = hold.clientWidth, H = hold.clientHeight, vh = innerHeight, phone = W < 760;
-        const s = Math.max(0, M.bar() - r.top), T = .55 * vh, T2 = T + .35 * vh, L = Math.max(1, r.height - vh - T2), n = 1 - (1 - M.clamp(s / T)) ** 3;
-        const e = Math.max(.46, (lead.offsetTop + lead.offsetHeight) / H + .05), w0 = Math.min(W * (phone ? .84 : .5), H * Math.max(.12, .94 - e) / .78), w1 = W * (phone ? .7 : .3);
-        const to = { x: W / 2 - (phone ? 0 : W * .25 * n), y: M.mix(e * H + w0 * .69, H / 2 + w1 * .33, n), w: M.mix(w0, w1, n), turn: -25.8 * n + (quiet ? 0 : 360 * Math.max(1, Math.round(L / 1800)) * M.clamp((s - T2) / L)), tilt: 8 + 6 * n };
-        if (!now || quiet) now = to; else for (const k in to) now[k] += (to[k] - now[k]) * .2;
-        lap.style.transform = `translate3d(${now.x.toFixed(1)}px,${(now.y - (quiet ? 0 : .0094 * H * Math.sin(.6 * t))).toFixed(1)}px,0) scale(${(now.w / 600).toFixed(4)})`;
-        M.pose(lap, 1, now.turn, -now.tilt);
-        if (phone) return;
-        lead.style.opacity = 1 - M.clamp(s / (.45 * T)); lead.style.transform = `translateY(${(-120 * M.clamp(s / (.8 * T))).toFixed(1)}px)`;
-        frame.style.opacity = M.clamp((s - .25 * T) / (.75 * T));
-      };
-      if (quiet) { M.onScroll(show, () => draw(0)); draw(0); } else M.loop(show, draw);
-    }
-    const fill = $(".fill", main), words = fill ? $$("span", fill) : [];
-    if (fill && !quiet) M.onScroll(fill, (r, h) => { const p = M.clamp((h * .85 - r.top) / (h * .35 + r.height)), n = words.length; words.forEach((w, i) => { w.style.opacity = M.mix(.16, 1, M.clamp((p * n - i) / Math.min(1.4, n - i))).toFixed(2); }); });
-
-    $$("[data-count]", main).forEach(b => { if (quiet) return; const text = b.textContent, goal = +text.replace(/\D/g, ""); M.whenSeen(b, () => { const t0 = performance.now(); (function step() { const t = M.clamp((performance.now() - t0) / 1100); b.textContent = t < 1 ? text.replace(/[\d,]+/, Math.round(goal * (1 - (1 - t) ** 4)).toLocaleString("en-US")) : text; if (t < 1) requestAnimationFrame(step); })(); }); });
-
-    clearInterval(deckTimer);
-    const deck = $(".deck", main);
-    if (deck) {
-      let now = -1, held = false, inView = false, since = 0, stop = false; const n = featured.length, slides = $$(".slide", deck);
-      const push = (e, a, b) => e.animate({ transform: [`translateX(${a}%)`, `translateX(${b}%)`] }, { duration: 750, easing: "cubic-bezier(.65,0,.35,1)" }).finished.catch(() => {});
-      const show = (i, way) => {
-        i = (i + n) % n; if (i === now) return; const old = slides[now], next = slides[i]; way ||= i > now ? 1 : -1; now = i; since = 0;
-        slides.forEach((s, k) => { s.classList.toggle("on", k === i); s.classList.remove("off"); s.inert = k !== i; });
-        M.refresh();
-        if (old && !quiet) { old.classList.add("off"); push(next, 100 * way, 0); push(old, 0, -100 * way).then(() => { if (slides[now] !== old) old.classList.remove("off"); }); }
-        $$(".thumbs button", deck).forEach((b, k) => b.setAttribute("aria-current", k === i));
-      };
-      deck.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { stop = true; if ("i" in b.dataset) show(+b.dataset.i); else show(now + +b.dataset.step, +b.dataset.step); } });
-      let x0 = 0; const card = $(".card", deck);
-      card.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-      card.addEventListener("touchend", e => { const d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 45) { stop = true; show(now - Math.sign(d), -Math.sign(d)); } }, { passive: true });
-      for (const [on, off] of [["pointerenter", "pointerleave"], ["focusin", "focusout"]]) { deck.addEventListener(on, e => { if (e.pointerType !== "touch") held = true; }); deck.addEventListener(off, () => { held = false; }); }
-      show(0);
-      if (!quiet) { M.whenSeen(deck, on => { inView = on; }, "0px", false); deckTimer = setInterval(() => { if (stop || held || !inView || document.hidden) return; since += 250; if (since >= 5000) show(now + 1, 1); }, 250); }
-    }
-
-    const tiles = $(".tiles", main);
-    if (tiles) {                                                     // the grid of every project, with search and filters
-      const shapes = [[3, "3/4"], [3, "1"], [4, "16/9"], [6, "2/1"], [4, "4/5"], [5, "3/2"], [5, "1"]], find = $(".sift input", main), chips = $$(".sift button", main); let tag = "", wait = 0;
-      const fillIn = () => {
-        const q = find.value.trim().toLowerCase(), list = C.work.filter(w => (!tag || w.tags.includes(tag)) && (!q || [w.title, w.text, w.kind, w.stack, w.role, ...w.tags, ...(w.points || [])].join(" ").toLowerCase().includes(q)));
-        const left = list.reduce((sum, _, i) => sum + shapes[i % 7][0], 0) % 10;
-        tiles.innerHTML = list.map((w, i) => { const [span, shape] = shapes[i % 7], video = w.screen || w.films?.[0].video;
-          return `<a href="#work/${w.slug}" style="--s:${span};--a:${shape}"><div class="pic shown" style="--d:${i % 3 * 90}ms;--t:.8s"><img src="${esc(w.poster || w.films?.[0].poster || w.designs[1].image)}" alt="">${video ? `<video muted loop playsinline preload="none" data-play-on-hover="${esc(video)}"></video>` : ""}</div><div><h3>${esc(w.title)}</h3><p class="eyebrow faint">${esc(w.kind)}</p></div></a>`; }).join("")
-          + (list.length ? left ? `<div class="rest" style="--s:${10 - left}"></div>` : "" : `<p class="eyebrow none">No works match that search</p>`);
-        $$("a", tiles).forEach(a => {
-          const v = $("video", a); if (!v || quiet) return;
-          const on = () => { v.src ||= v.dataset.playOnHover; a.classList.add("live"); v.play().catch(() => {}); }, off = () => { a.classList.remove("live"); v.pause(); if (v.readyState) v.currentTime = 0; };
-          a.onfocus = on; a.onblur = off;
-          if (matchMedia("(hover:none)").matches) M.whenSeen(a, x => x ? on() : off(), "-25% 0px -25% 0px", false); else { a.onpointerenter = on; a.onpointerleave = off; }
-        });
-        reveal(tiles);
-      };
-      find.oninput = () => { clearTimeout(wait); wait = setTimeout(fillIn, 350); };
-      chips.forEach(c => { c.onclick = () => { tag = c.dataset.tag === tag ? "" : c.dataset.tag; chips.forEach(x => x.setAttribute("aria-pressed", x.dataset.tag === tag)); fillIn(); }; });
-      fillIn();
-    }
-
-    $$(".film", main).forEach(f => {
-      const v = $("video", f), b = $("[data-play]", f), say = () => { b.textContent = v.paused ? "Play film" : "Pause film"; };
-      const go = () => { if (v.paused) { $$(".film video", main).forEach(o => o !== v && o.pause()); v.play().catch(say); } else v.pause(); };
-      b.onclick = v.onclick = go; v.onplay = v.onpause = say;
-    });
-    const copy = $("[data-copy]", main);
-    if (copy) copy.onclick = async () => { let ok = true; try { await navigator.clipboard.writeText(C.email); } catch { ok = false; } copy.innerHTML = swap(ok ? "Copied" : "Press Cmd+C"); setTimeout(() => { copy.innerHTML = swap("Copy"); }, 1800); };
-    reveal(main);
-    $$(".rise, .up, .open, .heave", id === "home" ? main : document).forEach(e => { if (e.matches(".stage .open.in")) return; e.classList.remove("in"); M.whenSeen(e, () => e.classList.add("in"), "0px 0px -6% 0px"); });
-    if (id === "home") { const m = $(".mark"); m.classList.remove("in"); M.whenSeen(m, () => m.classList.add("in"), "0px"); }
-  }
-
-  /* Pages */
-  const spots = {}; let turn = 0, here = "", link = false;
-  document.addEventListener("click", e => { if (e.target.closest?.('a[href^="#"]')) link = true; });
-  history.scrollRestoration = "manual";
-  addEventListener("scroll", () => { if (here && !document.querySelector(".wipe.on")) spots[here] = scrollY; }, { passive: true });
-  function find() {
-    let [id, slug] = location.hash.slice(1).split("/"); id = OLD[id] || id;
-    const w = id === "work" && slug && C.work.find(x => x.slug === slug);
-    return w ? { key: `work/${slug}`, id: "project", w, name: w.title } : id in views && id !== "project" ? { key: id, id, name: PAGES.find(p => p[0] === id)?.[1] } : { key: "home", id: "home" };
-  }
-  async function open() {
-    if (location.hash === "#main") return;
-    const mine = ++turn, first = !here, p = find(), top = link, quiet = M.still.matches; link = false; menu(false);
-    if (p.key === here) { if (top) scrollTo({ top: 0, behavior: quiet ? "instant" : "smooth" }); return; }
-    if (!first) M.drop();
-    const trip = !first && top && p.w && !quiet;                    // only a click on a project gets the columns, as on every other page the header opens itself
-    if (trip) { await M.cover(p.name); if (mine !== turn) return; }
-    const land = () => { $$(".stage .open", main).forEach(e => e.classList.add("in")); return $(".stage .wide", main); };
-    const opening = first && (p.id === "home" ? M.room(C.wordmark, C.hero.poster, land) : M.wordmark(C.wordmark));
-    M.clear(); $$("video", main).forEach(v => { v.pause(); v.removeAttribute("src"); v.load(); });
-    here = p.key; main.className = p.id; if (trip) main.classList.add("arriving"); main.innerHTML = views[p.id](p.w);
-    if (first && p.id === "home") $(".stage .wide").classList.add("landed");
-    document.title = p.name ? `${p.name} | ${C.name}` : `${C.name} | Software developer`;
-    $$("nav a").forEach(a => a.hash === "#" + (p.id === "project" ? "work" : p.key) ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
-    clock(); scrollTo({ top: first || top ? 0 : spots[p.key] || 0, behavior: "instant" });
-    if (!first) main.focus({ preventScroll: true });
-    await opening; if (mine !== turn) return;
-    setUp(p.id); M.refresh();
-    if (trip) { await M.lift($("h1", main)); main.classList.remove("arriving"); }
-  }
-  addEventListener("hashchange", open); open();
+  if (!drawn) { body.classList.add("flat"); }
+  route(true);
 })();

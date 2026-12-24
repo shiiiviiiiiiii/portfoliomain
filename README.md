@@ -8,16 +8,15 @@ My portfolio as a software developer who also does UX design and creative editin
 
 **See it live: <https://shiiiviiiiiiii.github.io/portfoliomain/>**
 
-![The home page: a reel of photos on blue, a portrait and a very large name](work/this-site.jpg)
+![The home page: projects on a turning reel, with the project's name in huge letters behind it](work/site-1.jpg)
 
 ## Pages
 
-- **Home**: a reel, a photo that grows as you scroll, a works slider and my skills.
-- **About**: photos, profile, toolkit, numbers, experience and how I make decisions.
-- **Work**: featured projects on laptops, then everything in a grid you can search and filter. Each project has its own page, such as `#work/roomie`.
-- **Contact**: how to reach me.
+- **Home**: a reel of projects that turns as you scroll. The cursor drags the tiles and the big names with it, like liquid, and the tiles hang and sway like cloth. Opening one fills the screen with its pictures, which you can drag around, and "Project info" tells its story. Each project has its own address, such as `#work/roomie`.
+- **Approach**: my portrait, made of letters. It falls apart into deep space, and you fly through it as you scroll: each line about me gathers, passes by and scatters.
+- **Contacts**: a letter to me with blanks to fill in. Sending it opens your email app.
 
-Everything sits on a twelve-column grid of hairlines in two colours, which swap in dark mode. The home page opens in a room of grid lines while a count runs to 100, and other pages open with the wordmark. Opening a project drops twelve columns, and its title travels into place. The laptops are drawn in 3D with CSS and turn as you scroll. The site respects the "reduce motion" setting.
+Text shuffles its own letters before it settles, and highlights close from thin bars, like a barcode. There's a light and a dark version, and sound that stays off until you switch it on. The site respects the "reduce motion" setting, and screen readers get the real text at once.
 
 ## Architecture
 
@@ -26,7 +25,8 @@ There's no framework and no build step: the files in this repo are the website. 
 ```mermaid
 flowchart LR
   content["content.js<br/>all the words, links<br/>and file names"] --> main
-  motion["motion.js<br/>opening, dark mode,<br/>laptops, scrolling"] --> main["main.js<br/>builds and switches<br/>the pages"]
+  gl["gl.js<br/>the graphics,<br/>in WebGL"] --> main["main.js<br/>builds the pages<br/>and joins it all up"]
+  text["text.js<br/>text effects<br/>and sound"] --> main
   main --> html["index.html<br/>+ style.css"]
   media["work/"] --> html
 ```
@@ -43,10 +43,10 @@ flowchart LR
   push -- "main" --> pages["GitHub Pages"] --> smoke["Live site check"]
 ```
 
-- **Browser tests** open every page in Chrome at desktop and phone size. They fail on any script error, missing file, blocked content or sideways scrolling.
+- **Browser tests** open every page in Chrome at desktop and phone size. They fail on any script error, missing file, blocked content, blank canvas or sideways scrolling.
 - **The live site check** waits until GitHub Pages serves the new files, then confirms they match the commit.
 - **A content security policy** in `index.html` lets only this site's own scripts run, and limits fonts to Google Fonts. To load from anywhere else, add it to the policy.
-- **No data is collected.** There are no forms, cookies or analytics.
+- **No data is collected.** There are no cookies or analytics, and the letter goes through the visitor's own email app.
 
 GitHub Pages deploys on its own, so a failed check doesn't stop a deploy. Merge only when the checks are green.
 
@@ -74,13 +74,14 @@ All the words, links, projects, films and designs are in [`content.js`](content.
 | File | What it does |
 | --- | --- |
 | `index.html` | The page shell |
-| `style.css` | All the styling. The two colours are on the first lines |
+| `style.css` | All the styling. The colours are on the first lines |
 | `content.js` | The content |
 | `main.js` | Builds the pages and switches between them |
-| `motion.js` | The opening, dark mode, laptops, films and scrolling effects |
+| `gl.js` | The reel, the gallery, the specks and the tunnel of letters |
+| `text.js` | The shuffling letters, the highlights and the sounds |
 | `tests/`, `package.json` | The checks. The site doesn't use them |
 
 ## Credits
 
-Font, from Google Fonts: Space Grotesk.
+Fonts, from Google Fonts: IBM Plex Mono and Arimo.
 The photos, videos and designs show real people, so please don't reuse them.
