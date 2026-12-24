@@ -84,8 +84,5 @@ All the words, links, projects, films and designs are in [`content.js`](content.
 
 ## Credits
 
-The design is closely inspired by [Kaisei Sadatoki's Portfolio-V4](https://kaiseisadatoki-v4.vercel.app/). The code, heading alphabet, pictures and text here are my own.
-
 Other fonts, from Google Fonts: Inter and Tiro Devanagari Hindi.
-
 The videos and designs show real people, so please don't reuse them.
