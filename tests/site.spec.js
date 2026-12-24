@@ -107,6 +107,8 @@ test("films play", async ({ page }) => {
 
 test("clicking a still in a gallery plays its video", async ({ page }) => {
   await open(page, "work/campus-uncovered");
+  const [hint, info] = await Promise.all([page.locator(".gal .bc").boundingBox(), page.getByRole("button", { name: "Project info" }).boundingBox()]);
+  expect(hint.x + hint.width, "the hint stays clear of the button").toBeLessThanOrEqual(info.x);
   await page.evaluate(() => { Scene.S.toY = Scene.galleryAt().stepY; });               // move to the picture below the logo
   await expect.poll(() => page.evaluate(() => Scene.S.panY)).toBeGreaterThan(100);
   const { width, height } = page.viewportSize();

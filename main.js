@@ -96,7 +96,7 @@
     const w = C.work[i], gal = $(".gal"); goTo(i); S.active = i; S.panX = S.panY = S.toX = S.toY = 0; S.galleryTo = 1; S.infoTo = 0; w.images.forEach(Scene.picture);
     if (still.matches) S.pos = S.target;
     select(i); body.classList.add("deep"); body.classList.remove("reading"); gal.inert = false; ui.list.inert = true; head.inert = true;
-    flicker($(".tl", gal), w.title); flicker($(".tr", gal), w.date.match(/^\d/) ? `©${w.date}` : w.date); $(".bc", gal).textContent = w.films?.some(f => w.images.includes(f.poster)) ? "(Drag to navigate, tap a still to play)" : "(Drag to navigate)"; $(".bl", gal).innerHTML = w.tags.slice(0, 2).map(esc).join("<br>");
+    flicker($(".tl", gal), w.title); flicker($(".tr", gal), w.date.match(/^\d/) ? `©${w.date}` : w.date); $(".bc", gal).textContent = w.films?.some(f => w.images.includes(f.poster)) ? innerWidth < 900 ? "(Tap to play)" : "(Drag to navigate, tap a still to play)" : "(Drag to navigate)"; $(".bl", gal).innerHTML = w.tags.slice(0, 2).map(esc).join("<br>");
     const next = C.work[(i + 1) % n];
     $(".info", gal).innerHTML = `<div class="in"><h2>${esc(w.title)}<small class="lab">${pad(i + 1)} / ${pad(n)}</small></h2><div class="body"><p>${esc(w.line)}</p>${w.about.map(p => `<p>${esc(p)}</p>`).join("")}
       <dl><dt>Role</dt><dd>${esc(w.role)}</dd>${w.stack ? `<dt>Stack</dt><dd>${esc(w.stack)}</dd>` : ""}<dt>${w.date.match(/^\d/) ? "Year" : "Where"}</dt><dd>${esc(w.date)}</dd></dl>
