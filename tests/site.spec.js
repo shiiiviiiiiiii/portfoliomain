@@ -7,7 +7,9 @@ const pages = ["home", "approach", "contact", "work/roomie", "work/film"];
 test.beforeEach(async ({ page }, info) => {
   const problems = (info.problems = []);
   page.on("pageerror", e => problems.push(`script error: ${e.message}`));
-  page.on("console", m => ["error", "warning"].includes(m.type()) && problems.push(m.text()));
+  // Without a graphics chip, as on GitHub, Chrome notes that showing a WebGL page is slow. The site cannot cause or avoid that.
+  const slow = /GL Driver Message .*GPU stall due to ReadPixels/;
+  page.on("console", m => ["error", "warning"].includes(m.type()) && !slow.test(m.text()) && problems.push(m.text()));
   page.on("response", r => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
 });
 test.afterEach(({ page: _page }, info) => expect(info.problems).toEqual([]));
