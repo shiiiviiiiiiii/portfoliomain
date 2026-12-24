@@ -99,7 +99,7 @@ const CONTENT = {
       points: ["Found a 19-point onboarding gap on Android, and recommended fixing it first", "Star schema with 14 automated data tests, and a three-page Power BI report checked against SQL", "A/B test at p = 0.051: recommended a larger rerun before launch"],
       links: [{ text: "Open the dashboard", url: "https://shiiiviiiiiiii.github.io/product-growth-analytics/" }, { text: "View the code", url: "https://github.com/shiiiviiiiiiii/product-growth-analytics" }] },
     { title: "Portfolio-V2", year: "2026", stack: "HTML, CSS, JavaScript", role: "Developer", image: "work/scene-portfolio.jpg", alt: "This website on a tablet",
-      text: "The site you’re on, built by hand with no framework. The page switching, ink effect, paper grain and scrolling are all plain JavaScript, and a script draws the heading font.",
+      text: "The site you’re on, built by hand with no framework. The page switching, ink effect and paper grain are all plain JavaScript, and a script draws the heading font.",
       links: [{ text: "View the code", url: "https://github.com/shiiiviiiiiiii/portfoliomain" }] },
     { also: true, title: "Campus Uncovered", year: "", stack: "", role: "Video editor",
       text: "An Instagram community sharing stories from the people of Thapar, my college. Made by a team of three, with more than 2,100 followers.",

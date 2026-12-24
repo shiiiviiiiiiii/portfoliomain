@@ -83,3 +83,20 @@ test("the security policy blocks injected scripts", async ({ page }, info) => {
   expect(info.problems.every(p => p.includes("Content Security Policy"))).toBe(true);
   info.problems.length = 0;                        // that complaint is the point of this test
 });
+
+test("scrolling follows the wheel at once", async ({ page }, info) => {
+  test.skip(info.project.name === "phone", "phones have no wheel");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/#work");
+  await isOpen(page, "work");
+  await page.waitForLoadState("networkidle");
+  // Time from the first movement to the end, so a slow machine starting up doesn't count.
+  await page.evaluate(() => {
+    let start; window.took = 0;
+    addEventListener("scroll", () => { start ??= performance.now(); if (scrollY >= 599) window.took ||= performance.now() - start + 1; });
+  });
+  await page.mouse.move(600, 400);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.took)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.took)).toBeLessThan(400);
+});

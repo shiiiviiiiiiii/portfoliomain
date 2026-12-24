@@ -118,7 +118,6 @@
     const id = wanted(), first = !page, link = clicked, mine = ++turn; clicked = false;
     if (location.hash === "#main") { main.focus(); return; }
     if (id === page) { if (link) scrollTo({ top: 0, behavior: Motion.still.matches ? "instant" : "smooth" }); return; }
-    Motion.stopScroll();
     if (!first && !Motion.still.matches) { document.documentElement.classList.add("leaving"); await new Promise(r => setTimeout(r, 220)); if (mine !== turn) return; }
     $$("video", main).forEach(v => { v.pause(); v.removeAttribute("src"); v.load(); });
     page = id;

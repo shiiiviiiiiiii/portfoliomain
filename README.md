@@ -27,7 +27,7 @@ There's no framework and no build step: the files in this repo are the website. 
 ```mermaid
 flowchart LR
   content["content.js<br/>all the words, links<br/>and file names"] --> main
-  motion["motion.js<br/>grain, cursor, ink,<br/>scrolling"] --> main["main.js<br/>builds and switches<br/>the pages"]
+  motion["motion.js<br/>grain, cursor, ink,<br/>drifting pictures"] --> main["main.js<br/>builds and switches<br/>the pages"]
   main --> html["index.html<br/>+ style.css"]
   media["work/ and fonts/"] --> html
 ```
@@ -78,7 +78,7 @@ All the words, links, projects, films and designs are in [`content.js`](content.
 | `style.css` | All the styling |
 | `content.js` | The content |
 | `main.js` | Builds the pages and switches between them |
-| `motion.js` | Grain, cursor, ink effect, scrolling and drifting pictures |
+| `motion.js` | Grain, cursor, ink effect and drifting pictures |
 | `fonts/make-font.mjs` | Draws the heading alphabet and writes `shivam-display.ttf` |
 | `tests/`, `package.json` | The checks. The site doesn't use them |
 

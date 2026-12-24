@@ -27,7 +27,8 @@ main:focus{outline:0}
 
 #inks{position:absolute}
 /* paper grain and ring cursor */
-#grain{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#grain{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:5;contain:strict}
+#grain i{position:absolute;inset:0 -512px -512px 0;background-size:512px;will-change:transform}
 .pointer{position:fixed;left:-25px;top:-25px;width:50px;height:50px;border:1px solid var(--ink);border-radius:50%;pointer-events:none;z-index:10;opacity:0;transition:opacity .3s,border-color .3s}
 .pointer i{position:absolute;inset:0;margin:auto;width:6px;height:6px;border-radius:50%;background:var(--ink);transition:background .3s}
 .pointer.on{opacity:1}.pointer.light{border-color:var(--paper)}.pointer.light i{background:var(--paper)}
@@ -69,6 +70,7 @@ main:focus{outline:0}
 @media(hover:hover){.nav a:hover::before,.nav a:hover::after{opacity:1}}
 .top{padding-block:40px 64px;overflow:hidden}
 .top .t7{text-align:right;margin-bottom:32px}
+.top h1,.top .t7,.home h1{width:fit-content}.top .t7{margin-left:auto}
 .top h1{white-space:pre-line;margin-left:-.03em}
 .top .label{margin:8px 0 32px}
 .scroll{position:relative;overflow:hidden;width:fit-content;margin:0 0 16px auto}
@@ -78,6 +80,8 @@ main:focus{outline:0}
 .rule{margin-inline:calc(var(--pad)*-1);border-bottom:1px dashed var(--ink)}
 .par{position:relative;overflow:hidden}
 .par img{position:absolute;inset:0;width:100%;height:120%;object-fit:cover;will-change:transform}
+@supports(animation-timeline:view()){.par{view-timeline:--pic block}.par img{animation:drift linear both;animation-timeline:--pic}}
+@keyframes drift{to{transform:translateY(-16.6%)}}
 
 /* about */
 .info{display:grid;grid-template-columns:repeat(4,1fr);row-gap:64px;margin-bottom:96px}

@@ -1,21 +1,23 @@
-/* Movement: paper grain, ring cursor, ink reveal, soft scrolling and drifting pictures. */
+/* Movement: paper grain, ring cursor, ink reveal and drifting pictures. Scrolling is left to the browser. */
 const Motion = (() => {
   const still = matchMedia("(prefers-reduced-motion: reduce)");
   const wide = matchMedia("(min-width: 1024px)");
   const ease3 = t => 1 - (1 - t) ** 3;
 
-  /* Grain: a tile of specks. A few change on every tick, so the paper seems alive. */
-  const cv = document.getElementById("grain"), g = cv.getContext("2d");
-  const SIZE = 512, tile = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE });
-  const tg = tile.getContext("2d"), px = tg.createImageData(SIZE, SIZE);
-  const speck = n => { const a = 255 * (wide.matches ? .1 : .07); for (; n--;) px.data[(Math.random() * SIZE * SIZE | 0) * 4 + 3] = Math.random() * a; };
-  const paint = () => {
-    tg.putImageData(px, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
-    g.fillStyle = g.createPattern(tile, "repeat"); g.fillRect(0, 0, cv.width, cv.height);
+  /* Grain: drawn once, then left alone. A second, sparser layer shifts about so the paper seems alive.
+     Moving a layer costs almost nothing; redrawing the whole screen would not. */
+  const SIZE = 512;
+  const tile = n => {
+    const cv = Object.assign(document.createElement("canvas"), { width: SIZE, height: SIZE }), g = cv.getContext("2d"), px = g.createImageData(SIZE, SIZE);
+    const a = 255 * (wide.matches ? .1 : .07);
+    for (let i = 0; i < n; i++) px.data[(Math.random() * SIZE * SIZE | 0) * 4 + 3] = Math.random() * a;
+    g.putImageData(px, 0, 0); return `url(${cv.toDataURL()})`;
   };
-  const size = () => { cv.width = innerWidth; cv.height = innerHeight; paint(); };
-  speck(SIZE * SIZE * 2); size(); addEventListener("resize", size);
-  setInterval(() => { if (!document.hidden && !still.matches) { speck(SIZE * SIZE * .03 | 0); paint(); } }, wide.matches ? 66 : 120);
+  const [base, lively] = document.getElementById("grain").children;
+  base.style.backgroundImage = tile(SIZE * SIZE * 1.6); lively.style.backgroundImage = tile(SIZE * SIZE * .25);
+  setInterval(() => {
+    if (!document.hidden && !still.matches) lively.style.transform = `translate3d(${-(Math.random() * SIZE | 0)}px,${-(Math.random() * SIZE | 0)}px,0)`;
+  }, 110);
 
   /* Ring cursor: follows with a soft delay, centred on the real cursor. */
   const ring = document.querySelector(".pointer"); let mx = 0, my = 0, rx, ry, run = 0;
@@ -34,12 +36,15 @@ const Motion = (() => {
 
   /* Ink: text starts as a blurred, warped stain and settles into letters. */
   let count = 0;
-  function ink(els, dur = 1800) {
+  function ink(els, dur = 1400) {
     els = [...els]; if (!els.length) return;
     const show = () => els.forEach(e => { e.classList.remove("inked"); e.style.filter = ""; });
     if (still.matches) return show();
+    const small = els.filter(e => !e.matches(".t6,.t7"));            // warping is costly, so small text just comes into focus
+    small.forEach(e => { e.classList.remove("inked"); e.animate({ opacity: [0, getComputedStyle(e).opacity], filter: ["blur(6px)", "blur(0px)"] }, { duration: 900, easing: "cubic-bezier(.2,.7,.2,1)" }); });
+    els = els.filter(e => !small.includes(e)); if (!els.length) return;
     const id = "ink" + ++count, box = document.getElementById("inks");
-    box.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-25%" y="-50%" width="150%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="4" seed="${count}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="10"/></filter>`);
+    box.insertAdjacentHTML("beforeend", `<filter id="${id}" x="-25%" y="-50%" width="150%" height="200%"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="2" seed="${count}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="70" xChannelSelector="R" yChannelSelector="G"/><feGaussianBlur stdDeviation="10"/></filter>`);
     const f = document.getElementById(id), d = f.children[1], b = f.children[2];
     els.forEach(e => { e.style.filter = `url(#${id})`; e.classList.remove("inked"); e.animate({ opacity: [0, getComputedStyle(e).opacity] }, { duration: 200, easing: "ease-out" }); });
     const t0 = performance.now(); let done = false;
@@ -50,41 +55,22 @@ const Motion = (() => {
       d.setAttribute("scale", 70 * k); b.setAttribute("stdDeviation", 10 * k);
       k > 0 ? requestAnimationFrame(step) : end();
     })();
-    setTimeout(end, dur + 400);                                    // text is never left blurred, even in a background tab
+    setTimeout(end, dur + 300);                                    // text is never left blurred, even in a background tab
   }
 
-  /* Soft scrolling with a mouse wheel or trackpad. Keyboard and touch stay native. */
-  let from = 0, to = 0, t0 = 0, at = -1, going = 0;
-  const stopScroll = () => { cancelAnimationFrame(going); going = 0; };
-  addEventListener("wheel", e => {
-    if (e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented || still.matches || !wide.matches || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    const max = document.documentElement.scrollHeight - innerHeight; if (max <= 0) return;
-    e.preventDefault();
-    if (!going) to = scrollY;
-    to = Math.max(0, Math.min(max, to + e.deltaY * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1)));
-    from = scrollY; t0 = performance.now(); at = -1;
-    if (!going) going = requestAnimationFrame(glide);
-  }, { passive: false });
-  function glide(now) {
-    if (at >= 0 && Math.abs(scrollY - at) > 3) return stopScroll();  // something else moved the page
-    const t = Math.min(1, Math.max(0, now - t0) / 1500), y = from + (to - from) * Math.min(1, 1.001 - 2 ** (-10 * t));
-    scrollTo({ top: y, behavior: "instant" }); at = scrollY;
-    going = t < 1 ? requestAnimationFrame(glide) : 0;
-  }
-  addEventListener("keydown", stopScroll); addEventListener("pointerdown", stopScroll);
-
-  /* Pictures drift slowly inside their frames. */
+  /* Pictures drift slowly inside their frames. Where the browser can tie this to scrolling by itself, style.css does it. */
   let pics = [], queued = 0;
+  const byCss = CSS.supports("animation-timeline: view()");
   const drift = () => {
     queued = 0;
     for (const [box, img] of pics) {
       const r = box.getBoundingClientRect(); if (r.bottom < -50 || r.top > innerHeight + 50) continue;
       const p = Math.max(0, Math.min(1, (innerHeight - r.top) / (innerHeight + r.height)));
-      img.style.transform = still.matches ? "" : `translateY(${(-16.6 * p).toFixed(2)}%)`;
+      img.style.transform = still.matches ? "" : `translate3d(0,${(-16.6 * p).toFixed(2)}%,0)`;
     }
   };
   const ask = () => { queued ||= requestAnimationFrame(drift); };
-  addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
+  if (!byCss) { addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask); }
 
   /* Things that wait until they are on screen. */
   let seen = [];
@@ -93,7 +79,7 @@ const Motion = (() => {
     o.observe(el); seen.push(o);
   }
   return {
-    still, ink, whenSeen, stopScroll,
-    enter(root) { seen.forEach(o => o.disconnect()); seen = []; pics = [...root.querySelectorAll(".par")].map(b => [b, b.querySelector("img")]); drift(); },
+    still, ink, whenSeen,
+    enter(root) { seen.forEach(o => o.disconnect()); seen = []; if (byCss) return; pics = [...root.querySelectorAll(".par")].map(b => [b, b.querySelector("img")]); drift(); },
   };
 })();
