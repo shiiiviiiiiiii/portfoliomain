@@ -1,22 +1,20 @@
 # Shivam Kumar: portfolio
 
-My personal portfolio: graphics, films, websites and interfaces, with a lot of photos of my friends. Built by hand in plain HTML, CSS and JavaScript, with no framework and no build step.
+My portfolio as a software developer working across development, product and analytics. Built by hand in plain HTML, CSS and JavaScript, with no framework and no build step.
 
 **See it live: <https://shiiiviiiiiiii.github.io/portfoliomain/>**
 
-![The home page, with photos hanging from a string above a large name](work/portfolio-home.jpg)
+![The home page shown on a tablet](work/scene-portfolio.jpg)
 
-## What's in it
+## Pages
 
-- **Home**: photos hang from a string you can tug, and the letters of my name change colour as you hover over them.
-- **Work**: this portfolio, Cloud41, Roomie and Campus Uncovered.
-- **Reel**: a retro TV with three of my edits. Change the channel to switch between them.
-- **What I do**: my skills, with my graphic design work in a poster frame. Press the poster for the next one.
-- **Album**: photos of friends, with notes hidden underneath.
-- **About**: work, study and campus life, laid out like the two sides of a cassette.
+- **Home**: who I am, the local time in Hyderabad, and the menu.
+- **About**: profile, stack, experience and how I make decisions.
+- **Skills**: development, product and analytics.
+- **Work**: Roomie, Cloud41, Product Growth Analytics and this site, then a little work outside of code.
 - **Contact**: how to reach me.
 
-Each page fills the screen, and you move between them from the menu. A trail of pixels follows the cursor, and pixels wipe across the screen when the page changes. The site respects the "reduce motion" setting.
+Text settles onto the page like ink, the paper has a moving grain, a ring follows the cursor, and pictures drift as you scroll. The site respects the "reduce motion" setting.
 
 ## Run it
 
@@ -30,22 +28,21 @@ Then open <http://localhost:4180>.
 
 ## Change it
 
-Projects, videos, designs, photos, links and the About page are all in [`content.js`](content.js), with notes on how to edit them. Photos of friends go in `photos/`, and everything else goes in `work/`.
+All the words, links, projects, films and designs are in [`content.js`](content.js). Pictures and videos go in `work/`.
 
 | File | What it does |
 | --- | --- |
-| `index.html` | The structure of every page |
+| `index.html` | The page shell |
 | `style.css` | All the styling |
 | `content.js` | The content |
-| `scenes.js` | Drawings, shown when a picture is missing |
-| `trail.js` | The pixel trail behind the cursor |
-| `pages.js` | Switching pages, and the pixel wipe |
-| `main.js` | Everything else you can interact with |
+| `main.js` | Builds the pages and switches between them |
+| `motion.js` | Grain, cursor, ink effect, scrolling and drifting pictures |
+| `fonts/make-font.mjs` | Draws the heading alphabet and writes `shivam-display.ttf` |
 
 ## Credits
 
-The full-screen pages, cursor trail and page transition are inspired by [kenyzachelin.com](https://kenyzachelin.com/en).
+The design is closely inspired by [Kaisei Sadatoki's Portfolio-V4](https://kaiseisadatoki-v4.vercel.app/). The code, heading alphabet, pictures and text here are my own.
 
-Fonts, from Google Fonts: Hanken Grotesk, Newsreader, Reenie Beanie and VT323.
+Other fonts, from Google Fonts: Inter and Tiro Devanagari Hindi.
 
-The photos, videos and designs are personal work and show real people, so please don't reuse them.
+The videos and designs show real people, so please don't reuse them.
